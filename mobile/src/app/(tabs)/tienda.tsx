@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { api, Product, Redemption, Reward } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../lib/theme';
-import { Button, Card, Chip, ErrorText, GradientCard, Ionicons, notify, ProgressBar, Screen, SectionTitle } from '../../components/ui';
+import { Button, Card, Chip, ErrorText, FOTOS, Ionicons, notify, PhotoCard, ProgressBar, Screen, SectionTitle } from '../../components/ui';
 
 export default function Shop() {
   const { user, setPoints, refresh } = useAuth();
@@ -63,18 +63,37 @@ export default function Shop() {
 
   return (
     <Screen onRefresh={load} maxWidth={1000} title="Tienda" subtitle="Canjea tus puntos por premios">
-      <GradientCard style={{ marginBottom: 4 }}>
+      <PhotoCard image={FOTOS.impresora3d} veil={0.5} style={{ marginBottom: 4 }}>
         <View style={[s.row, { gap: 14 }]}>
-          <View style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: '#ffffff26', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="wallet" size={26} color="#fff" />
+          <View
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: 18,
+              backgroundColor: '#ffffff26',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="wallet-outline" size={26} color="#fff" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: '#ffffffcc', fontWeight: '600' }}>Tu saldo</Text>
-            <Text numberOfLines={1} style={{ color: '#fff', fontSize: 30, fontWeight: '900', letterSpacing: -1 }}>{points} pts</Text>
+            <Text
+              numberOfLines={1}
+              style={{
+                color: '#fff',
+                fontSize: 30,
+                fontWeight: '700',
+                letterSpacing: -1,
+              }}
+            >
+              {points} pts
+            </Text>
           </View>
           <Button title="Ganar" variant="outline" color="#fff" icon="add" onPress={() => router.push('/scan')} style={{ minWidth: 0 }} />
         </View>
-      </GradientCard>
+      </PhotoCard>
       <ErrorText>{error}</ErrorText>
 
       <SectionTitle>Premios impresos en 3D</SectionTitle>
@@ -85,7 +104,7 @@ export default function Shop() {
         ))}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
-        {shown.map((p) => {
+        {shown.map((p, i) => {
           const cost = p.pointsCost ?? 0;
           const ok = points >= cost && p.stock > 0;
           return (
@@ -93,19 +112,45 @@ export default function Shop() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push(`/product/${p.id}`)}
-                style={({ pressed }) => [s.card, { padding: 0, overflow: 'hidden' }, pressed && { opacity: 0.85 }]}
+                style={({ pressed }) => [s.card, { padding: 0, overflow: 'hidden' }, pressed && { transform: [{ scale: 0.97 }] }]}
               >
-                <Image source={{ uri: p.imageUrl }} style={{ width: '100%', aspectRatio: 1 }} accessibilityLabel={p.name} />
+                <Image
+                  source={{ uri: p.imageUrl }}
+                  style={{
+                    width: '100%',
+                    aspectRatio: 1,
+                    backgroundColor: [colors.peach, colors.blue, colors.yellow, colors.lilac][i % 4],
+                  }}
+                  accessibilityLabel={p.name}
+                />
                 {ok ? (
-                  <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>¡Alcanza!</Text>
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 8,
+                      left: 8,
+                      backgroundColor: colors.primary,
+                      borderRadius: 999,
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                    }}
+                  >
+                    <Text style={{ color: '#fff', fontWeight: '600', fontSize: 12 }}>Te alcanza</Text>
                   </View>
                 ) : null}
                 <View style={{ padding: 10 }}>
                   <Text style={s.bold} numberOfLines={1}>
                     {p.name}
                   </Text>
-                  <Text style={{ color: colors.green, fontWeight: '800', marginVertical: 4 }}>{cost} pts</Text>
+                  <Text
+                    style={{
+                      color: colors.green,
+                      fontWeight: '800',
+                      marginVertical: 4,
+                    }}
+                  >
+                    {cost} pts
+                  </Text>
                   {p.stock <= 0 ? (
                     <Text style={[s.muted, { fontSize: 12 }]}>Agotado</Text>
                   ) : ok ? null : (
@@ -144,7 +189,16 @@ export default function Shop() {
         <Card key={m.id} style={{ marginBottom: 10, opacity: m.used ? 0.5 : 1 }}>
           <Text
             selectable
-            style={[s.bold, { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 18 }]}
+            style={[
+              s.bold,
+              {
+                fontFamily: Platform.select({
+                  ios: 'Menlo',
+                  default: 'monospace',
+                }),
+                fontSize: 18,
+              },
+            ]}
           >
             {m.code}
           </Text>

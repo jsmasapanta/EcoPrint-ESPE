@@ -1,13 +1,12 @@
-import { Platform, View } from 'react-native';
+import { Platform } from 'react-native';
 import { Redirect, Tabs } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../lib/auth';
-import { shadow, useTheme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 import { IconName, Ionicons, Loading } from '../../components/ui';
 
 export default function TabsLayout() {
   const { user, loading } = useAuth();
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   if (loading) return <Loading />;
   if (!user) return <Redirect href="/login" />;
 
@@ -24,55 +23,39 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarStyle: {
-          position: 'absolute',
-          left: 14,
-          right: 14,
-          bottom: Platform.OS === 'web' ? 14 : 18,
-          height: 72,
-          paddingTop: 8,
-          paddingBottom: 12,
-          borderRadius: 24,
-          borderTopWidth: 0,
-          borderWidth: 1,
-          borderColor: colors.border,
+          height: Platform.OS === 'web' ? 64 : 70,
+          paddingTop: 6,
+          paddingBottom: Platform.OS === 'web' ? 8 : 12,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
           backgroundColor: colors.tabBar,
-          ...shadow(dark, 1.5),
         },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Inicio', tabBarIcon: icon('home', 'home-outline') }} />
-      <Tabs.Screen name="tienda" options={{ title: 'Tienda', tabBarIcon: icon('gift', 'gift-outline') }} />
       <Tabs.Screen
         name="scan"
         options={{
           title: 'Reciclar',
-          tabBarLabel: () => null,
-          tabBarAccessibilityLabel: 'Reciclar',
-          tabBarIcon: () => (
-            <View style={[{ marginTop: -26, borderRadius: 30 }, shadow(dark, 1.6)]}>
-              <LinearGradient
-                colors={colors.grad}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={{
-                  width: 60,
-                  height: 60,
-                  borderRadius: 30,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderWidth: 4,
-                  borderColor: colors.bg,
-                }}
-              >
-                <Ionicons name="scan" size={26} color="#fff" />
-              </LinearGradient>
-            </View>
-          ),
+          tabBarIcon: icon('scan-circle', 'scan-circle-outline'),
+        }}
+      />
+      <Tabs.Screen
+        name="tienda"
+        options={{
+          title: 'Tienda',
+          tabBarIcon: icon('bag-handle', 'bag-handle-outline'),
         }}
       />
       <Tabs.Screen name="mapa" options={{ title: 'Mapa', tabBarIcon: icon('map', 'map-outline') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: icon('person-circle', 'person-circle-outline') }} />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Perfil',
+          tabBarIcon: icon('person', 'person-outline'),
+        }}
+      />
     </Tabs>
   );
 }

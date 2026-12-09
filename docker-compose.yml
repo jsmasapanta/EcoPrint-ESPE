@@ -25,7 +25,9 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://ecoprint:ecoprint@db:5432/ecoprint?schema=public
-      JWT_SECRET: ${JWT_SECRET:-solo-para-desarrollo-local}
+      JWT_SECRET: ${JWT_SECRET:-solo-para-desarrollo-local-no-usar-en-produccion}
+      # Solo desarrollo local: en AWS se usan claves propias del .env del servidor
+      DATA_KEY: ${DATA_KEY:-00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff}
       ALLOWED_EMAIL_DOMAIN: espe.edu.ec
     ports:
       - "3000:3000"

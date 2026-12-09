@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Image, Platform, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useFocusEffect } from 'expo-router';
 import { api, RecyclingStatus } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../lib/theme';
-import { Button, Card, ErrorText, Input, ProgressBar, Screen } from '../../components/ui';
+import { Button, Card, Confetti, CountUp, ErrorText, FOTOS, Input, ProgressBar, Screen } from '../../components/ui';
 
 interface ScanResult {
   message: string;
@@ -16,7 +17,11 @@ interface ScanResult {
   dailyLimit: number;
 }
 
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
+const hhmm = (iso: string) =>
+  new Date(iso).toLocaleTimeString('es-EC', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
 export default function Scan() {
   const { setPoints } = useAuth();
@@ -69,10 +74,12 @@ export default function Scan() {
     try {
       const r = await api<ScanResult>('/recycling/scan', { body: { token } });
       setResult(r);
+      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setPoints(r.totalPoints);
       setManual('');
     } catch (e: any) {
       setError(e.message);
+      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       busy.current = false;
       loadStatus();
@@ -98,37 +105,47 @@ export default function Scan() {
   return (
     <Screen onRefresh={loadStatus} maxWidth={560} title="Reciclar" subtitle="Escanea el QR del punto verde">
       {status ? (
-        <Card style={blocked ? { backgroundColor: colors.warn, borderColor: colors.warn } : undefined}>
+        <Card style={{ backgroundColor: colors.yellow, borderColor: colors.yellow }}>
           <View style={[s.row, { justifyContent: 'space-between', marginBottom: 8 }]}>
-            <Text style={s.h2}>{blocked ? '🔒 Escáner bloqueado' : 'Botellas de hoy'}</Text>
-            <Text style={[s.bold, { color: blocked ? colors.warnInk : colors.green }]}>
+            <Text style={[s.h2, { color: colors.yellowInk }]}>{blocked ? 'Escáner en pausa' : 'Botellas de hoy'}</Text>
+            <Text style={[s.bold, { color: colors.yellowInk }]}>
               {status.todayCount} / {status.dailyLimit}
             </Text>
           </View>
-          <ProgressBar value={status.todayCount} max={status.dailyLimit} color={blocked ? colors.warnInk : undefined} />
+          <ProgressBar value={status.todayCount} max={status.dailyLimit} color={colors.yellowBar} />
           {blocked ? (
-            <Text style={{ color: colors.warnInk, marginTop: 10, lineHeight: 21 }}>
-              ¡Gran trabajo! Ya registraste las {status.dailyLimit} botellas permitidas hoy. Tu escáner se activará
-              mañana a las {hhmm(status.unlocksAt)} para que sigas aumentando tu puntaje. 🌱
+            <Text style={{ color: colors.yellowInk, marginTop: 10, lineHeight: 21 }}>
+              ¡Gran trabajo! Ya registraste las {status.dailyLimit} botellas permitidas hoy. Tu escáner se activará mañana a las{' '}
+              {hhmm(status.unlocksAt)} para que sigas aumentando tu puntaje.
             </Text>
           ) : null}
         </Card>
       ) : null}
 
       {!blocked ? (
-        <Card style={{ marginTop: 16 }}>
-          <Text style={s.h2}>¿Cómo registrar tu botella?</Text>
-          <Text style={[s.muted, { marginTop: 6, lineHeight: 22 }]}>
-            1. Lleva tu botella PET a un punto verde de la ESPE.{'\n'}
-            2. Deposítala en el contenedor.{'\n'}
-            3. Escanea el QR que aparece en la pantalla del punto verde.{'\n'}
-            4. ¡Recibe tus puntos al instante! El código cambia solo y sirve una vez.
-          </Text>
+        <Card style={{ marginTop: 16, padding: 0, overflow: 'hidden' }}>
+          <Image source={FOTOS.botella} style={{ width: '100%', height: 150 }} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <View style={{ padding: 18 }}>
+            <Text style={s.h2}>¿Cómo registrar tu botella?</Text>
+            <Text style={[s.muted, { marginTop: 6, lineHeight: 22 }]}>
+              1. Lleva tu botella PET a un punto verde de la ESPE.{'\n'}
+              2. Deposítala en el contenedor.{'\n'}
+              3. Escanea el QR que aparece en la pantalla del punto verde.{'\n'}
+              4. ¡Recibe tus puntos al instante! El código cambia solo y sirve una vez.
+            </Text>
+          </View>
         </Card>
       ) : null}
 
       {scanning && focused ? (
-        <View style={{ marginTop: 16, borderRadius: 20, overflow: 'hidden', aspectRatio: 1 }}>
+        <View
+          style={{
+            marginTop: 16,
+            borderRadius: 20,
+            overflow: 'hidden',
+            aspectRatio: 1,
+          }}
+        >
           <CameraView
             style={{ flex: 1 }}
             facing="back"
@@ -144,7 +161,7 @@ export default function Scan() {
               right: '15%',
               bottom: '15%',
               borderWidth: 3,
-              borderColor: colors.teal,
+              borderColor: '#fff',
               borderRadius: 16,
             }}
           />
@@ -167,8 +184,29 @@ export default function Scan() {
       ) : null}
 
       {result && (
-        <Card style={{ marginTop: 16, backgroundColor: colors.soft }}>
-          <Text style={{ fontSize: 40, textAlign: 'center' }}>🎉</Text>
+        <Card
+          style={{
+            marginTop: 16,
+            backgroundColor: colors.soft,
+            borderColor: colors.soft,
+            overflow: 'hidden',
+          }}
+        >
+          <Confetti />
+          <View style={[s.row, { justifyContent: 'center', alignItems: 'flex-end', gap: 4 }]}>
+            <Text style={{ fontSize: 44, fontWeight: '700', color: colors.green }}>+</Text>
+            <CountUp value={result.pointsEarned} style={{ fontSize: 44, fontWeight: '700', color: colors.green }} />
+            <Text
+              style={{
+                fontSize: 18,
+                fontWeight: '600',
+                color: colors.green,
+                marginBottom: 9,
+              }}
+            >
+              pts
+            </Text>
+          </View>
           <Text style={[s.h2, { textAlign: 'center', color: colors.green }]}>{result.message}</Text>
           <Text style={[s.muted, { textAlign: 'center', marginTop: 4 }]}>
             {result.greenPoint} · Ahora tienes {result.totalPoints} puntos · Hoy {result.todayCount}/{result.dailyLimit}
@@ -182,12 +220,7 @@ export default function Scan() {
         <Card style={{ marginTop: 16 }}>
           <Text style={[s.h2, { marginBottom: 8 }]}>¿Sin cámara?</Text>
           <Input value={manual} onChangeText={setManual} placeholder="Pega aquí el código del QR" autoCapitalize="none" />
-          <Button
-            variant="outline"
-            title="Registrar código"
-            disabled={!manual.trim() || waiting}
-            onPress={() => submit(manual.trim())}
-          />
+          <Button variant="outline" title="Registrar código" disabled={!manual.trim() || waiting} onPress={() => submit(manual.trim())} />
           {Platform.OS === 'web' ? (
             <Text style={[s.muted, { marginTop: 8, fontSize: 12 }]}>
               En la web, abre la pantalla del punto verde con ?demo=1 para copiar el código.

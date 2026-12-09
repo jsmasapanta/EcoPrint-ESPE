@@ -1,8 +1,12 @@
-import { ComponentProps, ReactNode, useState } from 'react';
+import { ComponentProps, ReactNode, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Easing,
   Image,
+  ImageBackground,
+  ImageSourcePropType,
   Platform,
   Pressable,
   RefreshControl,
@@ -13,12 +17,22 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { shadow, useTheme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 export { Ionicons };
+
+/** Fotos de Unsplash incluidas en la app (créditos en assets/fotos/CREDITOS.md) */
+export const FOTOS = {
+  cordillera: require('../../assets/fotos/cordillera.jpg'),
+  bosque: require('../../assets/fotos/bosque.jpg'),
+  impresora3d: require('../../assets/fotos/impresora3d.jpg'),
+  planta: require('../../assets/fotos/planta.jpg'),
+  botella: require('../../assets/fotos/botella.jpg'),
+  botellas: require('../../assets/fotos/botellas.jpg'),
+  contenedores: require('../../assets/fotos/contenedores.jpg'),
+};
 
 export const notify = (title: string, msg: string) =>
   Platform.OS === 'web' ? window.alert(`${title}\n\n${msg}`) : Alert.alert(title, msg);
@@ -54,7 +68,7 @@ export function Button({
 }) {
   const { s, colors } = useTheme();
   const primary = variant === 'primary';
-  const tint = primary ? '#fff' : color ?? (variant === 'danger' ? colors.danger : colors.green);
+  const tint = primary ? '#fff' : (color ?? (variant === 'danger' ? colors.danger : colors.green));
   const content = loading ? (
     <ActivityIndicator color={tint} />
   ) : (
@@ -70,16 +84,14 @@ export function Button({
       onPress={onPress}
       disabled={disabled || loading}
       style={({ pressed }) => [
-        { borderRadius: 16, overflow: 'hidden' },
+        { borderRadius: 14, overflow: 'hidden' },
         (disabled || loading) && { opacity: 0.5 },
-        pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] },
+        pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
         style,
       ]}
     >
       {primary ? (
-        <LinearGradient colors={colors.grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.btn}>
-          {content}
-        </LinearGradient>
+        <View style={[s.btn, { backgroundColor: colors.primary }]}>{content}</View>
       ) : (
         <View
           style={[
@@ -127,22 +139,115 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
   return <View style={[s.card, style as ViewStyle]}>{children}</View>;
 }
 
-/** Tarjeta destacada con el degradado de la marca (saldo, encabezados) */
-export function GradientCard({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  const { colors, dark } = useTheme();
+/** Tarjeta con foto real de fondo y un velo oscuro para que el texto blanco se lea bien */
+export function PhotoCard({
+  children,
+  style,
+  image = FOTOS.cordillera,
+  veil = 0.45,
+}: {
+  children: ReactNode;
+  style?: ViewStyle;
+  image?: ImageSourcePropType;
+  veil?: number;
+}) {
   return (
-    <View style={[{ borderRadius: 26 }, shadow(dark, 1.4), style]}>
-      <LinearGradient
-        colors={colors.grad}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ borderRadius: 26, padding: 22, overflow: 'hidden' }}
-      >
-        {/* Círculos decorativos */}
-        <View style={{ position: 'absolute', width: 180, height: 180, borderRadius: 90, backgroundColor: '#ffffff14', top: -70, right: -50 }} />
-        <View style={{ position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: '#ffffff0d', bottom: -50, left: -30 }} />
-        {children}
-      </LinearGradient>
+    <ImageBackground
+      source={image}
+      resizeMode="cover"
+      style={[{ borderRadius: 22, overflow: 'hidden' }, style]}
+      imageStyle={{ borderRadius: 22 }}
+    >
+      <View style={{ backgroundColor: `rgba(14,74,46,${veil})`, padding: 20 }}>{children}</View>
+    </ImageBackground>
+  );
+}
+
+/** Número que sube animado desde 0 (puntos, botellas) */
+export function CountUp({ value, style }: { value: number; style?: any }) {
+  const [anim] = useState(() => new Animated.Value(0));
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const id = anim.addListener(({ value: v }) => setShown(Math.round(v)));
+    Animated.timing(anim, {
+      toValue: value,
+      duration: 900,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+    return () => anim.removeListener(id);
+  }, [value, anim]);
+  return <Text style={style}>{shown}</Text>;
+}
+
+/** Confeti simple con Animated (sin librerías): se muestra al ganar puntos */
+export function Confetti() {
+  const [pieces] = useState(() =>
+    Array.from({ length: 22 }, (_, i) => ({
+      x: Math.random() * 100,
+      color: ['#1F7A4D', '#F2B705', '#5B8DEF', '#F08A6B', '#9B7BEA'][i % 5],
+      delay: Math.random() * 250,
+      fall: new Animated.Value(0),
+    })),
+  );
+  useEffect(() => {
+    Animated.stagger(
+      15,
+      pieces.map((p) =>
+        Animated.timing(p.fall, {
+          toValue: 1,
+          duration: 1400,
+          delay: p.delay,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ),
+    ).start();
+  }, [pieces]);
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 220,
+        overflow: 'hidden',
+      }}
+    >
+      {pieces.map((p, i) => (
+        <Animated.View
+          key={i}
+          style={{
+            position: 'absolute',
+            left: `${p.x}%`,
+            top: -12,
+            width: 8,
+            height: 12,
+            borderRadius: 2,
+            backgroundColor: p.color,
+            opacity: p.fall.interpolate({
+              inputRange: [0, 0.8, 1],
+              outputRange: [1, 1, 0],
+            }),
+            transform: [
+              {
+                translateY: p.fall.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, 220],
+                }),
+              },
+              {
+                rotate: p.fall.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ['0deg', `${(i % 2 ? 1 : -1) * 260}deg`],
+                }),
+              },
+            ],
+          }}
+        />
+      ))}
     </View>
   );
 }
@@ -169,12 +274,7 @@ export function IconCircle({ name, size = 44, color, bg }: { name: IconName; siz
 export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress?: () => void }) {
   const { s } = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[s.chip, selected && s.chipOn]}
-    >
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[s.chip, selected && s.chipOn]}>
       <Text style={[s.chipText, selected && { color: '#fff' }]}>{label}</Text>
     </Pressable>
   );
@@ -210,7 +310,15 @@ export function ChipSelect<T extends string | number>({
 export function Loading() {
   const { colors } = useTheme();
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.bg }}>
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+        backgroundColor: colors.bg,
+      }}
+    >
       <ActivityIndicator size="large" color={colors.green} />
     </View>
   );
@@ -247,7 +355,13 @@ export function Screen({
   return (
     <ScrollView
       style={{ backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: 18, paddingBottom: 120, maxWidth, width: '100%', alignSelf: 'center' }}
+      contentContainerStyle={{
+        padding: 18,
+        paddingBottom: 40,
+        maxWidth,
+        width: '100%',
+        alignSelf: 'center',
+      }}
       refreshControl={
         onRefresh ? (
           <RefreshControl
@@ -264,7 +378,16 @@ export function Screen({
       }
     >
       {title ? (
-        <View style={[s.row, { justifyContent: 'space-between', marginTop: Platform.OS === 'web' ? 8 : 36, marginBottom: 18 }]}>
+        <View
+          style={[
+            s.row,
+            {
+              justifyContent: 'space-between',
+              marginTop: Platform.OS === 'web' ? 8 : 36,
+              marginBottom: 18,
+            },
+          ]}
+        >
           <View style={{ flex: 1 }}>
             <Text style={s.h1} accessibilityRole="header">
               {title}
@@ -287,24 +410,34 @@ export function Avatar({ name, photo, size = 72 }: { name?: string; photo?: stri
     .map((p) => p[0])
     .join('')
     .toUpperCase();
-  const ring = 3;
   return (
-    <LinearGradient
-      colors={colors.grad}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={{ width: size, height: size, borderRadius: size / 2, padding: ring, alignItems: 'center', justifyContent: 'center' }}
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: colors.peach,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 2,
+        borderColor: colors.card,
+        overflow: 'hidden',
+      }}
     >
       {photo ? (
-        <Image
-          source={{ uri: photo }}
-          accessibilityLabel={`Foto de ${name}`}
-          style={{ width: size - ring * 2, height: size - ring * 2, borderRadius: size / 2, borderWidth: 2, borderColor: colors.card }}
-        />
+        <Image source={{ uri: photo }} accessibilityLabel={`Foto de ${name}`} style={{ width: size, height: size }} />
       ) : (
-        <Text style={{ color: '#fff', fontWeight: '800', fontSize: size / 2.7 }}>{initials}</Text>
+        <Text
+          style={{
+            color: colors.peachInk,
+            fontWeight: '700',
+            fontSize: size / 2.7,
+          }}
+        >
+          {initials}
+        </Text>
       )}
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -316,38 +449,67 @@ export function ProgressBar({ value, max, color, height = 10 }: { value: number;
     <View
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max, now: value }}
-      style={{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }}
+      style={{
+        height,
+        borderRadius: height / 2,
+        backgroundColor: track,
+        overflow: 'hidden',
+      }}
     >
-      {color ? (
-        <View style={{ width: `${pct}%`, height: '100%', backgroundColor: color, borderRadius: height / 2 }} />
-      ) : (
-        <LinearGradient
-          colors={[colors.green, colors.teal]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={{ width: `${pct}%`, height: '100%', borderRadius: height / 2 }}
-        />
-      )}
+      <View
+        style={{
+          width: `${pct}%`,
+          height: '100%',
+          backgroundColor: color ?? colors.green,
+          borderRadius: height / 2,
+        }}
+      />
     </View>
   );
 }
 
 const isIconName = (v: string): v is IconName => v in Ionicons.glyphMap;
 
-export function Stat({ label, value, icon, tint }: { label: string; value: string | number; icon?: string; tint?: string }) {
+type Tone = 'yellow' | 'blue' | 'peach' | 'lilac';
+
+export function Stat({
+  label,
+  value,
+  icon,
+  tint,
+  tone,
+}: {
+  label: string;
+  value: string | number;
+  icon?: string;
+  tint?: string;
+  tone?: Tone;
+}) {
   const { colors, s } = useTheme();
+  const bg = tone ? colors[tone] : undefined;
+  const ink = tone ? colors[`${tone}Ink`] : colors.ink;
+  if (tone) tint = ink;
   return (
-    <View style={[s.card, { flex: 1, padding: 14, minWidth: 90, gap: 10 }]}>
+    <View style={[s.card, { flex: 1, padding: 14, minWidth: 90, gap: 10 }, bg ? { backgroundColor: bg, borderColor: bg } : null]}>
       {icon ? (
         isIconName(icon) ? (
-          <IconCircle name={icon} size={38} color={tint ?? colors.green} />
+          <IconCircle name={icon} size={38} color={tint ?? colors.green} bg={bg ? '#ffffff80' : undefined} />
         ) : (
           <Text style={{ fontSize: 22 }}>{icon}</Text>
         )
       ) : null}
       <View>
-        <Text style={{ fontSize: 22, fontWeight: '800', color: colors.ink, letterSpacing: -0.5 }}>{value}</Text>
-        <Text style={[s.muted, { fontSize: 13 }]}>{label}</Text>
+        <Text
+          style={{
+            fontSize: 22,
+            fontWeight: '700',
+            color: ink,
+            letterSpacing: -0.5,
+          }}
+        >
+          {value}
+        </Text>
+        <Text style={[s.muted, { fontSize: 13 }, tone ? { color: ink } : null]}>{label}</Text>
       </View>
     </View>
   );
@@ -384,7 +546,7 @@ export function ListItem({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [s.card, s.row, { gap: 14, padding: 14, marginBottom: 10 }, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [s.card, s.row, { gap: 14, padding: 14, marginBottom: 10 }, pressed && { transform: [{ scale: 0.98 }] }]}
     >
       <IconCircle name={icon} size={42} color={tint} />
       <View style={{ flex: 1 }}>

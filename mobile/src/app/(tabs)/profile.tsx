@@ -1,22 +1,30 @@
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { api, Order, RecyclingRecord, User } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { ThemeMode, useTheme } from '../../lib/theme';
 import { pickPhoto } from '../../lib/photo';
-import { Avatar, Button, Card, Chip, ErrorText, Ionicons, notify, Screen, SectionTitle, Stat } from '../../components/ui';
+import { Avatar, Button, Card, Chip, ErrorText, FOTOS, Ionicons, notify, Screen, SectionTitle, Stat } from '../../components/ui';
 
 const STATUS: Record<string, string> = {
-  PENDIENTE: '🕒 Pendiente',
-  EN_IMPRESION: '🖨️ En impresión',
-  LISTO: '✅ Listo para retirar',
-  ENTREGADO: '📦 Entregado',
-  CANCELADO: '✖️ Cancelado',
+  PENDIENTE: 'Pendiente',
+  EN_IMPRESION: 'En impresión',
+  LISTO: 'Listo para retirar',
+  ENTREGADO: 'Entregado',
+  CANCELADO: 'Cancelado',
 };
-const ROLE: Record<string, string> = { USER: 'Estudiante', OPERATOR: 'Operador', ADMIN: 'Administrador' };
+const ROLE: Record<string, string> = {
+  USER: 'Estudiante',
+  OPERATOR: 'Operador',
+  ADMIN: 'Administrador',
+};
 const date = (iso: string) =>
-  new Date(iso).toLocaleDateString('es-EC', { day: '2-digit', month: 'short', year: 'numeric' });
+  new Date(iso).toLocaleDateString('es-EC', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
 
 export default function Profile() {
   const { user, logout, setUser } = useAuth();
@@ -59,8 +67,14 @@ export default function Profile() {
 
   return (
     <Screen onRefresh={load} title="Mi perfil">
-      <Card style={{ alignItems: 'center' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" onPress={changePhoto}>
+      <Card style={{ alignItems: 'center', paddingTop: 0, overflow: 'hidden' }}>
+        <Image
+          source={FOTOS.cordillera}
+          style={{ height: 110, alignSelf: 'stretch', marginHorizontal: -18 }}
+          resizeMode="cover"
+          accessibilityIgnoresInvertColors
+        />
+        <Pressable style={{ marginTop: -55 }} accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" onPress={changePhoto}>
           <Avatar name={user.name} photo={user.photo} size={110} />
           <View
             style={{
@@ -79,18 +93,35 @@ export default function Profile() {
         </Pressable>
         <Text style={[s.h2, { marginTop: 12, textAlign: 'center' }]}>{user.name}</Text>
         <Text style={s.muted}>{user.email}</Text>
-        <View style={{ backgroundColor: colors.soft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginTop: 8 }}>
+        <View
+          style={{
+            backgroundColor: colors.soft,
+            borderRadius: 999,
+            paddingHorizontal: 12,
+            paddingVertical: 4,
+            marginTop: 8,
+          }}
+        >
           <Text style={{ color: colors.green, fontWeight: '700' }}>{ROLE[user.role]}</Text>
         </View>
-        <View style={{ flexDirection: 'row', marginTop: 16, gap: 10, alignSelf: 'stretch' }}>
-          <Stat icon="star" label="Puntos" value={user.points} />
-          <Stat icon="leaf" label="Botellas" value={history.length} />
-          <Stat icon="cube" label="Pedidos" value={orders.length} />
+        <View
+          style={{
+            flexDirection: 'row',
+            marginTop: 16,
+            gap: 10,
+            alignSelf: 'stretch',
+          }}
+        >
+          <Stat icon="star" tone="yellow" label="Puntos" value={user.points} />
+          <Stat icon="leaf" tone="peach" label="Botellas" value={history.length} />
+          <Stat icon="cube" tone="lilac" label="Pedidos" value={orders.length} />
         </View>
       </Card>
       <ErrorText>{error}</ErrorText>
 
-      <SectionTitle right={<Button title="Editar" variant="outline" onPress={() => router.push('/editar-perfil')} style={{ paddingVertical: 6 }} />}>
+      <SectionTitle
+        right={<Button title="Editar" variant="outline" onPress={() => router.push('/editar-perfil')} style={{ paddingVertical: 6 }} />}
+      >
         Mis datos
       </SectionTitle>
       <Card>
@@ -106,9 +137,9 @@ export default function Profile() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {(
           [
-            ['system', '📱 Automático'],
-            ['light', '☀️ Claro'],
-            ['dark', '🌙 Oscuro'],
+            ['system', 'Automático'],
+            ['light', 'Claro'],
+            ['dark', 'Oscuro'],
           ] as [ThemeMode, string][]
         ).map(([m, label]) => (
           <Chip key={m} label={label} selected={mode === m} onPress={() => setMode(m)} />
@@ -123,8 +154,7 @@ export default function Profile() {
             {o.product.name} · {o.color} · {o.size}
           </Text>
           <Text style={s.muted}>
-            {STATUS[o.status] ?? o.status} · {o.pointsSpent > 0 ? `${o.pointsSpent} pts` : `$${o.total.toFixed(2)}`} ·{' '}
-            {date(o.createdAt)}
+            {STATUS[o.status] ?? o.status} · {o.pointsSpent > 0 ? `${o.pointsSpent} pts` : `$${o.total.toFixed(2)}`} · {date(o.createdAt)}
           </Text>
         </Card>
       ))}
@@ -148,7 +178,17 @@ export default function Profile() {
 function Row({ label, value }: { label: string; value?: string | null }) {
   const { s, colors } = useTheme();
   return (
-    <View style={[s.row, { justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.border }]}>
+    <View
+      style={[
+        s.row,
+        {
+          justifyContent: 'space-between',
+          paddingVertical: 8,
+          borderBottomWidth: 1,
+          borderColor: colors.border,
+        },
+      ]}
+    >
       <Text style={s.muted}>{label}</Text>
       <Text style={[s.text, { fontWeight: '600', flexShrink: 1, textAlign: 'right' }]}>{value || '—'}</Text>
     </View>

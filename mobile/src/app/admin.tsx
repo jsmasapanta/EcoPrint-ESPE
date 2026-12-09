@@ -5,16 +5,29 @@ import { api, API_URL, GreenPoint, Order, Product, Role } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/theme';
 import { pickPhoto } from '../lib/photo';
-import { Button, Card, Chip, ChipSelect, ErrorText, Input, Loading, notify, ProgressBar, Screen, SectionTitle, Stat } from '../components/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  ChipSelect,
+  ErrorText,
+  Input,
+  Loading,
+  notify,
+  ProgressBar,
+  Screen,
+  SectionTitle,
+  Stat,
+} from '../components/ui';
 
 type Tab = 'resumen' | 'pedidos' | 'usuarios' | 'productos' | 'puntos' | 'cupon';
 const TABS: [Tab, string, Role[]][] = [
-  ['resumen', '📊 Resumen', ['ADMIN']],
-  ['pedidos', '📦 Pedidos', ['ADMIN', 'OPERATOR']],
-  ['usuarios', '🎓 Estudiantes', ['ADMIN']],
-  ['productos', '🧩 Productos', ['ADMIN']],
-  ['puntos', '♻️ Puntos verdes', ['ADMIN']],
-  ['cupon', '🎟️ Validar cupón', ['ADMIN', 'OPERATOR']],
+  ['resumen', 'Resumen', ['ADMIN']],
+  ['pedidos', 'Pedidos', ['ADMIN', 'OPERATOR']],
+  ['usuarios', 'Estudiantes', ['ADMIN']],
+  ['productos', 'Productos', ['ADMIN']],
+  ['puntos', 'Puntos verdes', ['ADMIN']],
+  ['cupon', 'Validar cupón', ['ADMIN', 'OPERATOR']],
 ];
 
 export default function Admin() {
@@ -48,7 +61,9 @@ function Summary() {
   const [d, setD] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api('/admin/stats').then(setD).catch((e) => setError(e.message));
+    api('/admin/stats')
+      .then(setD)
+      .catch((e) => setError(e.message));
   }, []);
   if (!d) return <ErrorText>{error}</ErrorText>;
   const maxDay = Math.max(1, ...d.daily.map((x: any) => x.bottles));
@@ -56,14 +71,14 @@ function Summary() {
   return (
     <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <Stat icon="🎓" value={d.users} label="estudiantes" />
-        <Stat icon="🧴" value={d.bottles} label="botellas" />
-        <Stat icon="⚖️" value={`${d.kgPet} kg`} label="PET recolectado" />
-        <Stat icon="🌎" value={`${d.kgCo2} kg`} label="CO₂ evitado" />
-        <Stat icon="🪙" value={d.pointsGiven} label="puntos entregados" />
-        <Stat icon="📦" value={d.pendingOrders} label="pedidos por atender" />
-        <Stat icon="💵" value={`$${Number(d.revenue).toFixed(2)}`} label="ventas" />
-        <Stat icon="🎟️" value={d.redemptions} label="cupones canjeados" />
+        <Stat icon="school" value={d.users} label="estudiantes" />
+        <Stat icon="water" value={d.bottles} label="botellas" />
+        <Stat icon="scale" value={`${d.kgPet} kg`} label="PET recolectado" />
+        <Stat icon="earth" value={`${d.kgCo2} kg`} label="CO₂ evitado" />
+        <Stat icon="star" value={d.pointsGiven} label="puntos entregados" />
+        <Stat icon="cube" value={d.pendingOrders} label="pedidos por atender" />
+        <Stat icon="cash" value={`$${Number(d.revenue).toFixed(2)}`} label="ventas" />
+        <Stat icon="ticket" value={d.redemptions} label="cupones canjeados" />
       </View>
       <SectionTitle>Botellas por día (14 días)</SectionTitle>
       <Card>
@@ -72,7 +87,9 @@ function Summary() {
           {d.daily.map((x: any) => (
             <View key={x.day} style={{ flex: 1, alignItems: 'center' }}>
               <Text style={[s.muted, { fontSize: 10 }]}>{x.bottles}</Text>
-              <View style={{ width: '80%', maxWidth: 36, height: (x.bottles / maxDay) * 100, backgroundColor: colors.green, borderRadius: 4 }} />
+              <View
+                style={{ width: '80%', maxWidth: 36, height: (x.bottles / maxDay) * 100, backgroundColor: colors.green, borderRadius: 4 }}
+              />
               <Text style={[s.muted, { fontSize: 9 }]}>{x.day.slice(8)}</Text>
             </View>
           ))}
@@ -97,18 +114,24 @@ function Summary() {
 // ---------- Pedidos ----------
 const STATUSES = ['PENDIENTE', 'EN_IMPRESION', 'LISTO', 'ENTREGADO', 'CANCELADO'];
 const LABEL: Record<string, string> = {
-  PENDIENTE: '🕒 Pendiente',
-  EN_IMPRESION: '🖨️ Imprimiendo',
-  LISTO: '✅ Listo',
-  ENTREGADO: '📦 Entregado',
-  CANCELADO: '✖️ Cancelado',
+  PENDIENTE: 'Pendiente',
+  EN_IMPRESION: 'Imprimiendo',
+  LISTO: 'Listo',
+  ENTREGADO: 'Entregado',
+  CANCELADO: 'Cancelado',
 };
 function Orders() {
   const { s, colors } = useTheme();
   const [orders, setOrders] = useState<(Order & { user: { name: string; email: string } })[]>([]);
   const [filter, setFilter] = useState<string>('activos');
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => api<any[]>('/orders').then(setOrders).catch((e) => setError(e.message)), []);
+  const load = useCallback(
+    () =>
+      api<any[]>('/orders')
+        .then(setOrders)
+        .catch((e) => setError(e.message)),
+    [],
+  );
   useEffect(() => {
     load();
   }, [load]);
@@ -141,7 +164,7 @@ function Orders() {
             {o.user.name} · {o.user.email}
           </Text>
           <Text style={[s.muted, { marginBottom: 8 }]}>
-            {o.pointsSpent > 0 ? `🎁 Premio (${o.pointsSpent} pts)` : `💵 $${o.total.toFixed(2)}`} ·{' '}
+            {o.pointsSpent > 0 ? `Premio (${o.pointsSpent} pts)` : `$${o.total.toFixed(2)}`} ·{' '}
             {new Date(o.createdAt).toLocaleDateString('es-EC')}
             {o.notes ? ` · “${o.notes}”` : ''}
           </Text>
@@ -167,7 +190,10 @@ function Users() {
   const [users, setUsers] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(
-    () => api<any[]>(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`).then(setUsers).catch((e) => setError(e.message)),
+    () =>
+      api<any[]>(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`)
+        .then(setUsers)
+        .catch((e) => setError(e.message)),
     [q],
   );
   useEffect(() => {
@@ -200,13 +226,13 @@ function Users() {
             <Text style={{ color: colors.green, fontWeight: '800' }}>{u.points} pts</Text>
           </View>
           <Text style={s.muted}>
-            {u.email} {u.emailVerified ? '✅' : '⏳ sin verificar'} {u.locked ? '🔒 bloqueado' : ''}
+            {u.email} {u.emailVerified ? 'verificado' : 'sin verificar'} {u.locked ? '· bloqueado' : ''}
           </Text>
           <Text style={s.muted}>
-            CI {u.cedula ?? '—'} · 📱 {u.phone ?? '—'} · {u.career ?? '—'} · {u.level ? `${u.level}.º nivel` : '—'}
+            CI {u.cedula ?? '—'} · {u.phone ?? '—'} · {u.career ?? '—'} · {u.level ? `${u.level}.º nivel` : '—'}
           </Text>
           <Text style={[s.muted, { marginBottom: 6 }]}>
-            🧴 {u.bottles} botellas · 📦 {u.orders} pedidos
+            {u.bottles} botellas · {u.orders} pedidos
           </Text>
           {u.id !== me?.id ? (
             <ChipSelect<Role>
@@ -246,7 +272,13 @@ function Products() {
   const [f, setF] = useState<typeof EMPTY | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => api<Product[]>('/products/admin/all').then(setList).catch((e) => setError(e.message)), []);
+  const load = useCallback(
+    () =>
+      api<Product[]>('/products/admin/all')
+        .then(setList)
+        .catch((e) => setError(e.message)),
+    [],
+  );
   useEffect(() => {
     load();
   }, [load]);
@@ -275,7 +307,11 @@ function Products() {
     if (!f) return;
     setError(null);
     setBusy(true);
-    const split = (v: string) => v.split(',').map((x) => x.trim()).filter(Boolean);
+    const split = (v: string) =>
+      v
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
     const body = {
       name: f.name.trim(),
       description: f.description.trim(),
@@ -307,7 +343,7 @@ function Products() {
         <Text style={[s.h2, { marginBottom: 12 }]}>{f.id ? 'Editar producto' : 'Nuevo producto'}</Text>
         {f.imageUrl ? <Image source={{ uri: f.imageUrl }} style={{ width: 160, height: 160, borderRadius: 12, marginBottom: 8 }} /> : null}
         <Button
-          title="📷 Subir foto"
+          title="Subir foto"
           variant="outline"
           onPress={async () => {
             try {
@@ -321,14 +357,25 @@ function Products() {
         />
         <Input label="Nombre" value={f.name} onChangeText={set('name')} />
         <Input label="Descripción" value={f.description} onChangeText={set('description')} multiline />
-        <Input label="Categoría" value={f.category} onChangeText={set('category')} hint="animales, armables, accesorios, decoracion, personajes…" />
+        <Input
+          label="Categoría"
+          value={f.category}
+          onChangeText={set('category')}
+          hint="animales, armables, accesorios, decoracion, personajes…"
+        />
         <Input label="Medidas" value={f.dimensions} onChangeText={set('dimensions')} placeholder="8 x 5 x 6 cm" />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Input label="Precio $" value={f.price} onChangeText={set('price')} keyboardType="decimal-pad" />
           </View>
           <View style={{ flex: 1 }}>
-            <Input label="Puntos (premio)" value={f.pointsCost} onChangeText={set('pointsCost')} keyboardType="number-pad" hint="Vacío = solo venta" />
+            <Input
+              label="Puntos (premio)"
+              value={f.pointsCost}
+              onChangeText={set('pointsCost')}
+              keyboardType="number-pad"
+              hint="Vacío = solo venta"
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Input label="Stock" value={f.stock} onChangeText={set('stock')} keyboardType="number-pad" />
@@ -336,7 +383,12 @@ function Products() {
         </View>
         <Input label="Colores (separados por coma)" value={f.colors} onChangeText={set('colors')} />
         <Input label="Tamaños (separados por coma)" value={f.sizes} onChangeText={set('sizes')} />
-        <ChipSelect label="Visible en la tienda" options={['Sí', 'No']} value={f.active ? 'Sí' : 'No'} onChange={(v) => set('active')(v === 'Sí')} />
+        <ChipSelect
+          label="Visible en la tienda"
+          options={['Sí', 'No']}
+          value={f.active ? 'Sí' : 'No'}
+          onChange={(v) => set('active')(v === 'Sí')}
+        />
         <ErrorText>{error}</ErrorText>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button title="Cancelar" variant="outline" onPress={() => setF(null)} style={{ flex: 1 }} />
@@ -348,7 +400,7 @@ function Products() {
 
   return (
     <>
-      <Button title="➕ Nuevo producto" onPress={() => edit()} style={{ marginBottom: 12 }} />
+      <Button title="Nuevo producto" onPress={() => edit()} style={{ marginBottom: 12 }} />
       <ErrorText>{error}</ErrorText>
       {list.map((p) => (
         <Pressable key={p.id} onPress={() => edit(p)}>
@@ -375,7 +427,13 @@ function Points() {
   const [list, setList] = useState<GreenPoint[]>([]);
   const [edit, setEdit] = useState<{ id?: string; name: string; location: string; lat: string; lng: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => api<GreenPoint[]>('/admin/green-points').then(setList).catch((e) => setError(e.message)), []);
+  const load = useCallback(
+    () =>
+      api<GreenPoint[]>('/admin/green-points')
+        .then(setList)
+        .catch((e) => setError(e.message)),
+    [],
+  );
   useEffect(() => {
     load();
   }, [load]);
@@ -433,17 +491,25 @@ function Points() {
 
   return (
     <>
-      <Button title="➕ Nuevo punto verde" onPress={() => setEdit({ name: '', location: '', lat: '', lng: '' })} style={{ marginBottom: 12 }} />
+      <Button
+        title="Nuevo punto verde"
+        onPress={() => setEdit({ name: '', location: '', lat: '', lng: '' })}
+        style={{ marginBottom: 12 }}
+      />
       <ErrorText>{error}</ErrorText>
       {list.map((p) => (
         <Card key={p.id} style={{ marginBottom: 10, opacity: p.active ? 1 : 0.55 }}>
-          <Text style={s.bold}>♻️ {p.name}</Text>
+          <Text style={s.bold}>{p.name}</Text>
           <Text style={s.muted}>{p.location}</Text>
           <Text style={[s.muted, { fontSize: 12, marginBottom: 8 }]}>
-            📍 {p.latitude ?? '—'}, {p.longitude ?? '—'}
+            {p.latitude ?? '—'}, {p.longitude ?? '—'}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Button title="🖥️ Abrir pantalla QR" onPress={() => Linking.openURL(`${API_URL}/kiosk/${p.kioskKey}`)} style={{ paddingVertical: 8 }} />
+            <Button
+              title="Abrir pantalla QR"
+              onPress={() => Linking.openURL(`${API_URL}/kiosk/${p.kioskKey}`)}
+              style={{ paddingVertical: 8 }}
+            />
             <Button
               title="Editar"
               variant="outline"
@@ -452,7 +518,12 @@ function Points() {
               }
               style={{ paddingVertical: 8 }}
             />
-            <Button title={p.active ? 'Desactivar' : 'Activar'} variant="outline" onPress={() => toggle(p)} style={{ paddingVertical: 8 }} />
+            <Button
+              title={p.active ? 'Desactivar' : 'Activar'}
+              variant="outline"
+              onPress={() => toggle(p)}
+              style={{ paddingVertical: 8 }}
+            />
           </View>
         </Card>
       ))}
@@ -471,7 +542,7 @@ function Coupon() {
     setError(null);
     try {
       await api(`/admin/redemptions/${encodeURIComponent(code.trim())}/use`, { method: 'POST' });
-      setMsg(`✅ Cupón ${code.trim().toUpperCase()} marcado como usado`);
+      setMsg(`Cupón ${code.trim().toUpperCase()} marcado como usado`);
       setCode('');
     } catch (e: any) {
       setError(e.message);

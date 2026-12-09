@@ -16,7 +16,13 @@ export default function RankingScreen() {
   const [data, setData] = useState<Ranking | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => api<Ranking>('/stats/ranking').then(setData).catch((e) => setError(e.message)), []);
+  const load = useCallback(
+    () =>
+      api<Ranking>('/stats/ranking')
+        .then(setData)
+        .catch((e) => setError(e.message)),
+    [],
+  );
   useFocusEffect(
     useCallback(() => {
       load();
@@ -31,7 +37,16 @@ export default function RankingScreen() {
       <Text style={s.h2}>Top recicladores del mes</Text>
       {data?.top.length === 0 ? <Text style={[s.muted, { marginTop: 8 }]}>Aún nadie recicla este mes. ¡Sé el primero!</Text> : null}
       {data?.top.map((t) => (
-        <Card key={t.position} style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, ...(t.isMe ? { borderColor: colors.green, borderWidth: 2 } : {}) }}>
+        <Card
+          key={t.position}
+          style={{
+            marginTop: 10,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            ...(t.isMe ? { borderColor: colors.green, borderWidth: 2 } : {}),
+          }}
+        >
           <Text style={{ fontSize: 24, width: 34, textAlign: 'center' }}>{MEDAL[t.position - 1] ?? `${t.position}.`}</Text>
           <View style={{ flex: 1 }}>
             <Text style={s.bold}>
@@ -40,7 +55,7 @@ export default function RankingScreen() {
             </Text>
             <Text style={[s.muted, { fontSize: 12 }]}>{t.career ?? '—'}</Text>
           </View>
-          <Text style={{ color: colors.green, fontWeight: '800' }}>{t.bottles} 🧴</Text>
+          <Text style={{ color: colors.green, fontWeight: '800' }}>{t.bottles} botellas</Text>
         </Card>
       ))}
 

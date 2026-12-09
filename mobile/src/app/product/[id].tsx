@@ -51,7 +51,7 @@ export default function ProductDetail() {
         body: { color, size, notes: notes || undefined },
       });
       setPoints(r.totalPoints);
-      done('¡Premio reclamado! 🎉', `Vamos a imprimir tu "${p.name}". Te avisaremos cuando esté listo para retirar.`);
+      done('¡Premio reclamado! ', `Vamos a imprimir tu "${p.name}". Te avisaremos cuando esté listo para retirar.`);
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -101,7 +101,7 @@ export default function ProductDetail() {
 
       {cost ? (
         <Card style={{ marginTop: 16, borderColor: colors.green, borderWidth: 2 }}>
-          <Text style={s.h2}>🎁 Reclamar con puntos</Text>
+          <Text style={s.h2}>Reclamar con puntos</Text>
           <Text style={{ fontSize: 26, fontWeight: '900', color: colors.green, marginVertical: 6 }}>{cost} pts</Text>
           {points < cost ? (
             <>
@@ -111,7 +111,9 @@ export default function ProductDetail() {
               </Text>
             </>
           ) : (
-            <Text style={[s.muted, { marginBottom: 8 }]}>Te quedarán {points - cost} pts. Quedan {p.stock} disponibles.</Text>
+            <Text style={[s.muted, { marginBottom: 8 }]}>
+              Te quedarán {points - cost} pts. Quedan {p.stock} disponibles.
+            </Text>
           )}
           <Button
             title={p.stock <= 0 ? 'Agotado' : points >= cost ? 'Reclamar premio' : 'Aún no te alcanza'}
@@ -123,7 +125,7 @@ export default function ProductDetail() {
       ) : null}
 
       <Card style={{ marginTop: 16 }}>
-        <Text style={s.h2}>🛒 Comprar</Text>
+        <Text style={s.h2}>Comprar</Text>
         <Input
           label="Código de descuento (opcional)"
           value={code}

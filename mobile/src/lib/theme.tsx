@@ -3,46 +3,65 @@ import { Appearance, Platform, StyleSheet, useColorScheme } from 'react-native';
 import { storage } from './storage';
 
 const light = {
-  green: '#059669', // acento (texto, íconos, bordes)
-  greenDark: '#047857',
-  primary: '#059669', // fondos llenos con texto blanco encima
-  teal: '#0d9488',
-  bg: '#f3f6f4',
+  green: '#1F7A4D', // acento (texto, íconos, bordes)
+  greenDark: '#17603C',
+  primary: '#1F7A4D', // fondos llenos con texto blanco encima
+  teal: '#0E7C86',
+  bg: '#F1F8F3', // menta muy suave, no blanco puro
   card: '#ffffff',
-  input: '#f1f5f3',
-  ink: '#0b1f17',
-  muted: '#5f7268',
-  border: '#e2eae5',
-  danger: '#dc2626',
-  soft: '#e6f6ee', // fondos suaves (éxito, chips)
-  warn: '#fff6e5',
-  warnInk: '#8a5300',
-  grad: ['#047857', '#0d9488', '#0891b2'] as readonly [string, string, ...string[]], // degradado de la marca
-  tabBar: 'rgba(255,255,255,0.96)',
+  input: '#F6FAF7',
+  ink: '#123323',
+  muted: '#5B7A68',
+  border: '#DCEBE1',
+  danger: '#C2410C',
+  soft: '#DDF3E5',
+  warn: '#FFF6D6',
+  warnInk: '#6B5200',
+  // Pasteles con significado fijo: amarillo = botellas, azul = impacto, durazno = racha/perfil, lila = premios
+  yellow: '#FFF6D6',
+  yellowInk: '#6B5200',
+  yellowBar: '#F2B705',
+  blue: '#E3EEFF',
+  blueInk: '#1E3F78',
+  peach: '#FFE9E1',
+  peachInk: '#7A2714',
+  lilac: '#EDE6FF',
+  lilacInk: '#3E2A80',
+  grad: ['#1F7A4D', '#1F7A4D'] as readonly [string, string, ...string[]],
+  tabBar: '#ffffff',
 };
 
 const dark: typeof light = {
-  green: '#34d399',
-  greenDark: '#10b981',
-  primary: '#059669',
-  teal: '#2dd4bf',
-  bg: '#060c0a',
-  card: '#0f1915',
-  input: '#0b1411',
-  ink: '#eaf4ef',
-  muted: '#8ea79b',
-  border: '#1b2a24',
-  danger: '#f87171',
-  soft: '#0f271d',
-  warn: '#33250b',
-  warnInk: '#fcc66a',
-  grad: ['#065f46', '#0f766e', '#155e75'] as const,
-  tabBar: 'rgba(15,25,21,0.96)',
+  green: '#5FD39A',
+  greenDark: '#3FB57C',
+  primary: '#1F7A4D',
+  teal: '#4FC3CC',
+  bg: '#0B1611',
+  card: '#13221A',
+  input: '#0F1C15',
+  ink: '#E6F2EA',
+  muted: '#8FAA9A',
+  border: '#22352B',
+  danger: '#FB923C',
+  soft: '#183326',
+  warn: '#2E2608',
+  warnInk: '#F7D774',
+  yellow: '#2E2608',
+  yellowInk: '#F7D774',
+  yellowBar: '#E0A800',
+  blue: '#14243D',
+  blueInk: '#A9C7F5',
+  peach: '#36190F',
+  peachInk: '#F6B8A3',
+  lilac: '#231B3D',
+  lilacInk: '#C9B8FA',
+  grad: ['#1F7A4D', '#1F7A4D'] as const,
+  tabBar: '#13221A',
 };
 
 export type Colors = typeof light;
 export type ThemeMode = 'system' | 'light' | 'dark';
-export const radius = 22;
+export const radius = 18;
 
 /** Sombra suave que funciona en web, iOS y Android */
 export const shadow = (dark: boolean, strength = 1) =>
@@ -56,12 +75,20 @@ export const shadow = (dark: boolean, strength = 1) =>
         elevation: 3 * strength,
       };
 
-function makeStyles(c: Colors, isDark: boolean) {
+function makeStyles(c: Colors) {
   return StyleSheet.create({
-    btn: { paddingVertical: 15, paddingHorizontal: 20, borderRadius: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+    btn: {
+      paddingVertical: 15,
+      paddingHorizontal: 20,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'row',
+      gap: 8,
+    },
     btnOutline: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: c.green },
     btnDanger: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: c.danger },
-    btnText: { color: '#fff', fontWeight: '700', fontSize: 16, letterSpacing: 0.2 },
+    btnText: { color: '#fff', fontWeight: '600', fontSize: 16 },
     label: { color: c.ink, fontWeight: '600', marginBottom: 6, fontSize: 14 },
     input: {
       backgroundColor: c.input,
@@ -79,7 +106,6 @@ function makeStyles(c: Colors, isDark: boolean) {
       padding: 18,
       borderWidth: 1,
       borderColor: c.border,
-      ...shadow(isDark),
     },
     chip: {
       paddingHorizontal: 16,
@@ -94,8 +120,8 @@ function makeStyles(c: Colors, isDark: boolean) {
     chipOn: { backgroundColor: c.primary, borderColor: c.primary },
     chipText: { color: c.ink, fontWeight: '600' },
     error: { color: c.danger, marginVertical: 8 },
-    h1: { fontSize: 30, fontWeight: '800', color: c.ink, letterSpacing: -0.6 },
-    h2: { fontSize: 19, fontWeight: '700', color: c.ink, letterSpacing: -0.3 },
+    h1: { fontSize: 28, fontWeight: '700', color: c.ink, letterSpacing: -0.8 },
+    h2: { fontSize: 18, fontWeight: '600', color: c.ink, letterSpacing: -0.3 },
     text: { color: c.ink },
     bold: { color: c.ink, fontWeight: '700' },
     muted: { color: c.muted },
@@ -132,7 +158,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const isDark = mode === 'system' ? system === 'dark' : mode === 'dark';
   const value = useMemo(() => {
     const colors = isDark ? dark : light;
-    return { colors, s: makeStyles(colors, isDark), dark: isDark, mode, setMode };
+    return { colors, s: makeStyles(colors), dark: isDark, mode, setMode };
   }, [isDark, mode]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

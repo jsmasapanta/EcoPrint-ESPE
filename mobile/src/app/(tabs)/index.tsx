@@ -1,18 +1,19 @@
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { ImageBackground, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { api, Product, RecyclingStatus } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../lib/theme';
 import {
   Avatar,
-  Button,
   Card,
+  CountUp,
   ErrorText,
-  GradientCard,
+  FOTOS,
   IconCircle,
   Ionicons,
   ListItem,
+  PhotoCard,
   ProgressBar,
   Screen,
   SectionTitle,
@@ -69,12 +70,21 @@ export default function Home() {
   return (
     <Screen onRefresh={load}>
       {/* Encabezado */}
-      <View style={[s.row, { gap: 14, marginBottom: 20, marginTop: Platform.OS === 'web' ? 4 : 32 }]}>
+      <View
+        style={[
+          s.row,
+          {
+            gap: 14,
+            marginBottom: 20,
+            marginTop: Platform.OS === 'web' ? 4 : 32,
+          },
+        ]}
+      >
         <Pressable accessibilityRole="button" accessibilityLabel="Mi perfil" onPress={() => router.push('/profile')}>
           <Avatar name={user.name} photo={user.photo} size={52} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={[s.muted, { fontSize: 14 }]}>{greeting()} 👋</Text>
+          <Text style={[s.muted, { fontSize: 14 }]}>{greeting()}</Text>
           <Text style={[s.h1, { fontSize: 24 }]} numberOfLines={1}>
             {user.name.split(' ')[0]}
           </Text>
@@ -83,7 +93,17 @@ export default function Home() {
           accessibilityRole="button"
           accessibilityLabel={`Avisos, ${unread} sin leer`}
           onPress={() => router.push('/avisos')}
-          style={[s.card, { width: 48, height: 48, padding: 0, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }]}
+          style={[
+            s.card,
+            {
+              width: 48,
+              height: 48,
+              padding: 0,
+              borderRadius: 16,
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+          ]}
         >
           <Ionicons name="notifications-outline" size={23} color={colors.ink} />
           {unread > 0 ? (
@@ -109,71 +129,119 @@ export default function Home() {
         </Pressable>
       </View>
 
-      {/* Saldo de puntos */}
-      <GradientCard>
-        <View style={[s.row, { justifyContent: 'space-between' }]}>
-          <Text style={{ color: '#ffffffcc', fontWeight: '600', fontSize: 15 }}>Tus puntos</Text>
-          <View style={{ backgroundColor: '#ffffff26', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>♻ EcoPrint</Text>
-          </View>
+      {/* Saldo de puntos sobre foto real */}
+      <PhotoCard veil={0.55}>
+        <Text style={{ color: '#ffffffd9', fontWeight: '500', fontSize: 14 }}>Tus puntos</Text>
+        <View style={[s.row, { alignItems: 'flex-end', gap: 6 }]}>
+          <CountUp
+            value={points}
+            style={{
+              color: '#fff',
+              fontSize: 54,
+              fontWeight: '700',
+              letterSpacing: -2,
+            }}
+          />
+          <Text
+            style={{
+              color: '#ffffffcc',
+              fontSize: 17,
+              fontWeight: '600',
+              marginBottom: 11,
+            }}
+          >
+            pts
+          </Text>
         </View>
-        <View style={[s.row, { alignItems: 'flex-end', gap: 6, marginTop: 4 }]}>
-          <Text style={{ color: '#fff', fontSize: 56, fontWeight: '900', letterSpacing: -2 }}>{points}</Text>
-          <Text style={{ color: '#ffffffcc', fontSize: 18, fontWeight: '700', marginBottom: 12 }}>pts</Text>
-        </View>
-        <Text style={{ color: '#ffffffe6', fontSize: 14 }}>
+        <Text style={{ color: '#ffffffeb', fontSize: 14 }}>
           {affordable > 0
-            ? `¡Ya puedes reclamar ${affordable} premio${affordable > 1 ? 's' : ''}! 🎉`
+            ? `Ya puedes reclamar ${affordable} premio${affordable > 1 ? 's' : ''}`
             : 'Recicla para alcanzar tu primer premio'}
         </Text>
         {next ? (
-          <View style={{ marginTop: 16, backgroundColor: '#00000022', borderRadius: 16, padding: 12 }}>
-            <Text style={{ color: '#fff', marginBottom: 8, fontSize: 13 }}>
-              Te faltan <Text style={{ fontWeight: '800' }}>{(next.pointsCost ?? 0) - points} pts</Text> para «{next.name}»
+          <View style={{ marginTop: 14 }}>
+            <Text style={{ color: '#fff', marginBottom: 7, fontSize: 13 }}>
+              Te faltan <Text style={{ fontWeight: '700' }}>{(next.pointsCost ?? 0) - points} pts</Text> para «{next.name}»
             </Text>
-            <ProgressBar value={points} max={next.pointsCost ?? 1} color="#fff" height={8} />
+            <ProgressBar value={points} max={next.pointsCost ?? 1} color="#fff" height={6} />
           </View>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/tienda')}
-          style={({ pressed }) => [
-            s.row,
-            {
-              marginTop: 16,
-              backgroundColor: '#fff',
-              borderRadius: 14,
-              paddingVertical: 13,
-              justifyContent: 'center',
-              gap: 8,
-              opacity: pressed ? 0.85 : 1,
-            },
-          ]}
-        >
-          <Ionicons name="gift" size={18} color={colors.primary} />
-          <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 15 }}>Ver premios</Text>
-        </Pressable>
-      </GradientCard>
+        <View style={[s.row, { gap: 10, marginTop: 16 }]}>
+          {(
+            [
+              ['scan', 'Reciclar', '/scan', true],
+              ['bag-handle', 'Premios', '/tienda', false],
+            ] as const
+          ).map(([ic, label, href, solid]) => (
+            <Pressable
+              key={label}
+              accessibilityRole="button"
+              onPress={() => router.push(href)}
+              style={({ pressed }) => [
+                s.row,
+                {
+                  flex: 1,
+                  justifyContent: 'center',
+                  gap: 8,
+                  paddingVertical: 12,
+                  borderRadius: 14,
+                  backgroundColor: solid ? '#fff' : 'rgba(255,255,255,0.18)',
+                  borderWidth: 1,
+                  borderColor: solid ? '#fff' : 'rgba(255,255,255,0.35)',
+                },
+                pressed && { transform: [{ scale: 0.97 }] },
+              ]}
+            >
+              <Ionicons name={ic} size={18} color={solid ? colors.primary : '#fff'} />
+              <Text
+                style={{
+                  color: solid ? colors.primary : '#fff',
+                  fontWeight: '600',
+                  fontSize: 15,
+                }}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </PhotoCard>
       <ErrorText>{error}</ErrorText>
 
       {/* Botellas de hoy */}
       {status ? (
-        <Card style={{ marginTop: 16, ...(status.blocked ? { backgroundColor: colors.warn, borderColor: colors.warn } : {}) }}>
+        <Card
+          style={{
+            marginTop: 14,
+            backgroundColor: colors.yellow,
+            borderColor: colors.yellow,
+          }}
+        >
           <View style={[s.row, { gap: 12, marginBottom: 12 }]}>
-            <IconCircle
-              name={status.blocked ? 'lock-closed' : 'water'}
-              color={status.blocked ? colors.warnInk : colors.teal}
-              bg={status.blocked ? '#00000014' : undefined}
-            />
+            <IconCircle name={status.blocked ? 'lock-closed' : 'water'} color={colors.yellowInk} bg="#ffffff8c" />
             <View style={{ flex: 1 }}>
-              <Text style={s.h2}>Botellas de hoy</Text>
-              <Text style={[s.muted, { fontSize: 13 }, status.blocked && { color: colors.warnInk }]}>
+              <Text style={[s.h2, { color: colors.yellowInk }]}>Botellas de hoy</Text>
+              <Text style={{ fontSize: 13, color: colors.yellowInk }}>
                 {status.blocked ? 'Se activa mañana a las 00:00' : `+${status.pointsPerBottle} pts por botella`}
               </Text>
             </View>
-            <Text style={{ fontSize: 24, fontWeight: '900', color: status.blocked ? colors.warnInk : colors.ink }}>
+            <Text
+              style={{
+                fontSize: 24,
+                fontWeight: '700',
+                color: colors.yellowInk,
+              }}
+            >
               {status.todayCount}
-              <Text style={[s.muted, { fontSize: 16, fontWeight: '700' }]}>/{status.dailyLimit}</Text>
+              <Text
+                style={{
+                  fontSize: 16,
+                  fontWeight: '600',
+                  color: colors.yellowInk,
+                }}
+              >
+                /{status.dailyLimit}
+              </Text>
             </Text>
           </View>
           {/* Una pastilla por botella: se ve de un vistazo cuántas quedan */}
@@ -185,32 +253,64 @@ export default function Home() {
                   flex: 1,
                   height: 10,
                   borderRadius: 5,
-                  backgroundColor: i < status.todayCount ? (status.blocked ? colors.warnInk : colors.green) : colors.border,
+                  backgroundColor: i < status.todayCount ? colors.yellowBar : '#00000014',
                 }}
               />
             ))}
           </View>
-          <Text style={[s.muted, { marginTop: 12 }, status.blocked && { color: colors.warnInk }]}>
+          <Text style={{ marginTop: 12, color: colors.yellowInk }}>
             {status.blocked
-              ? '🔒 Llegaste al máximo de hoy. Tu escáner se activará mañana para que sigas sumando puntos.'
+              ? 'Llegaste al máximo de hoy. Tu escáner se activará mañana para que sigas sumando puntos.'
               : `Puedes registrar ${status.remaining} botella${status.remaining === 1 ? '' : 's'} más hoy.`}
           </Text>
-          {!status.blocked ? (
-            <Button title="Reciclar ahora" icon="scan" onPress={() => router.push('/scan')} style={{ marginTop: 14 }} />
-          ) : null}
         </Card>
       ) : null}
 
       {/* Mi impacto */}
       <SectionTitle>Mi impacto</SectionTitle>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Stat icon="leaf" value={bottles} label="botellas recicladas" />
-        <Stat icon="earth" tint={colors.teal} value={`${co2(bottles)} kg`} label="CO₂ evitado" />
+        <Stat icon="leaf" tone="peach" value={bottles} label="botellas recicladas" />
+        <Stat icon="earth" tone="blue" value={`${co2(bottles)} kg`} label="CO₂ evitado" />
       </View>
 
       <SectionTitle>Explorar</SectionTitle>
-      <ListItem icon="trophy" tint="#f59e0b" title="Ranking del mes" subtitle="Mira quién recicla más en la ESPE" onPress={() => router.push('/ranking')} />
-      <ListItem icon="location" tint={colors.teal} title="Puntos verdes" subtitle="Encuentra el contenedor más cercano" onPress={() => router.push('/mapa')} />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -18 }}
+        contentContainerStyle={{ paddingHorizontal: 18, gap: 12 }}
+      >
+        {(
+          [
+            [FOTOS.impresora3d, 'Premios en 3D', 'Figuras con plástico reciclado', '/tienda'],
+            [FOTOS.contenedores, 'Puntos verdes', 'Encuentra el más cercano', '/mapa'],
+            [FOTOS.botellas, 'Ranking del mes', 'Quién recicla más en la ESPE', '/ranking'],
+          ] as const
+        ).map(([img, title, sub, href]) => (
+          <Pressable
+            key={title}
+            accessibilityRole="button"
+            accessibilityLabel={title}
+            onPress={() => router.push(href)}
+            style={({ pressed }) => [{ width: 220 }, pressed && { transform: [{ scale: 0.97 }] }]}
+          >
+            <ImageBackground source={img} style={{ height: 150, justifyContent: 'flex-end' }} imageStyle={{ borderRadius: 18 }}>
+              <View
+                style={{
+                  backgroundColor: 'rgba(8,28,18,0.45)',
+                  borderBottomLeftRadius: 18,
+                  borderBottomRightRadius: 18,
+                  padding: 12,
+                }}
+              >
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>{title}</Text>
+                <Text style={{ color: '#ffffffd9', fontSize: 12 }}>{sub}</Text>
+              </View>
+            </ImageBackground>
+          </Pressable>
+        ))}
+      </ScrollView>
+      <View style={{ height: 14 }} />
       {staff ? (
         <ListItem
           icon="settings"
