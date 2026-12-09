@@ -1,75 +1,89 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
-import { Appearance, StyleSheet, useColorScheme } from 'react-native';
+import { Appearance, Platform, StyleSheet, useColorScheme } from 'react-native';
 import { storage } from './storage';
 
 const light = {
-  green: '#1f8a4c',
-  greenDark: '#14633a',
-  teal: '#14b8a6',
-  bg: '#f1faf5',
+  green: '#059669', // acento (texto, íconos, bordes)
+  greenDark: '#047857',
+  primary: '#059669', // fondos llenos con texto blanco encima
+  teal: '#0d9488',
+  bg: '#f3f6f4',
   card: '#ffffff',
-  input: '#ffffff',
-  ink: '#0f2e22',
-  muted: '#5b7a6c',
-  border: '#d6efe3',
-  danger: '#c0392b',
-  soft: '#e3f6ec', // fondos suaves (éxito, chips)
-  warn: '#fff4e0',
+  input: '#f1f5f3',
+  ink: '#0b1f17',
+  muted: '#5f7268',
+  border: '#e2eae5',
+  danger: '#dc2626',
+  soft: '#e6f6ee', // fondos suaves (éxito, chips)
+  warn: '#fff6e5',
   warnInk: '#8a5300',
+  grad: ['#047857', '#0d9488', '#0891b2'] as readonly [string, string, ...string[]], // degradado de la marca
+  tabBar: 'rgba(255,255,255,0.96)',
 };
 
 const dark: typeof light = {
-  green: '#34c27a',
-  greenDark: '#1f8a4c',
+  green: '#34d399',
+  greenDark: '#10b981',
+  primary: '#059669',
   teal: '#2dd4bf',
-  bg: '#0b1410',
-  card: '#13211b',
-  input: '#0f1a15',
-  ink: '#e6f4ec',
-  muted: '#93b3a4',
-  border: '#24382e',
-  danger: '#ff6b5e',
-  soft: '#163626',
-  warn: '#3a2a0d',
-  warnInk: '#ffc56b',
+  bg: '#060c0a',
+  card: '#0f1915',
+  input: '#0b1411',
+  ink: '#eaf4ef',
+  muted: '#8ea79b',
+  border: '#1b2a24',
+  danger: '#f87171',
+  soft: '#0f271d',
+  warn: '#33250b',
+  warnInk: '#fcc66a',
+  grad: ['#065f46', '#0f766e', '#155e75'] as const,
+  tabBar: 'rgba(15,25,21,0.96)',
 };
 
 export type Colors = typeof light;
 export type ThemeMode = 'system' | 'light' | 'dark';
-export const radius = 16;
+export const radius = 22;
 
-function makeStyles(c: Colors) {
+/** Sombra suave que funciona en web, iOS y Android */
+export const shadow = (dark: boolean, strength = 1) =>
+  Platform.OS === 'web'
+    ? ({ boxShadow: `0 ${6 * strength}px ${22 * strength}px rgba(0,0,0,${dark ? 0.45 : 0.07 * strength})` } as object)
+    : {
+        shadowColor: '#000',
+        shadowOpacity: dark ? 0.4 : 0.08 * strength,
+        shadowRadius: 14 * strength,
+        shadowOffset: { width: 0, height: 6 * strength },
+        elevation: 3 * strength,
+      };
+
+function makeStyles(c: Colors, isDark: boolean) {
   return StyleSheet.create({
-    btn: { backgroundColor: c.green, paddingVertical: 14, paddingHorizontal: 18, borderRadius: 12, alignItems: 'center' },
+    btn: { paddingVertical: 15, paddingHorizontal: 20, borderRadius: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
     btnOutline: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: c.green },
     btnDanger: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: c.danger },
-    btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-    label: { color: c.ink, fontWeight: '600', marginBottom: 6 },
+    btnText: { color: '#fff', fontWeight: '700', fontSize: 16, letterSpacing: 0.2 },
+    label: { color: c.ink, fontWeight: '600', marginBottom: 6, fontSize: 14 },
     input: {
       backgroundColor: c.input,
-      borderWidth: 1,
+      borderWidth: 1.5,
       borderColor: c.border,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
+      borderRadius: 14,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
       fontSize: 16,
       color: c.ink,
     },
     card: {
       backgroundColor: c.card,
       borderRadius: radius,
-      padding: 16,
+      padding: 18,
       borderWidth: 1,
       borderColor: c.border,
-      shadowColor: '#000',
-      shadowOpacity: 0.06,
-      shadowRadius: 10,
-      shadowOffset: { width: 0, height: 4 },
-      elevation: 1,
+      ...shadow(isDark),
     },
     chip: {
-      paddingHorizontal: 14,
-      paddingVertical: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 9,
       borderRadius: 999,
       borderWidth: 1,
       borderColor: c.border,
@@ -77,11 +91,11 @@ function makeStyles(c: Colors) {
       marginRight: 8,
       marginBottom: 8,
     },
-    chipOn: { backgroundColor: c.green, borderColor: c.green },
+    chipOn: { backgroundColor: c.primary, borderColor: c.primary },
     chipText: { color: c.ink, fontWeight: '600' },
     error: { color: c.danger, marginVertical: 8 },
-    h1: { fontSize: 26, fontWeight: '800', color: c.ink },
-    h2: { fontSize: 18, fontWeight: '700', color: c.ink },
+    h1: { fontSize: 30, fontWeight: '800', color: c.ink, letterSpacing: -0.6 },
+    h2: { fontSize: 19, fontWeight: '700', color: c.ink, letterSpacing: -0.3 },
     text: { color: c.ink },
     bold: { color: c.ink, fontWeight: '700' },
     muted: { color: c.muted },
@@ -118,7 +132,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const isDark = mode === 'system' ? system === 'dark' : mode === 'dark';
   const value = useMemo(() => {
     const colors = isDark ? dark : light;
-    return { colors, s: makeStyles(colors), dark: isDark, mode, setMode };
+    return { colors, s: makeStyles(colors, isDark), dark: isDark, mode, setMode };
   }, [isDark, mode]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

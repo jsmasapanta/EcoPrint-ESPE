@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { api, API_URL, GreenPoint } from '../../lib/api';
 import { useTheme } from '../../lib/theme';
@@ -17,17 +17,21 @@ export default function MapScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={{ flex: 1 }}>
+      <View style={{ paddingHorizontal: 18, paddingTop: Platform.OS === 'web' ? 26 : 54, paddingBottom: 12 }}>
+        <Text style={s.h1} accessibilityRole="header">Puntos verdes</Text>
+        <Text style={s.muted}>Lleva tus botellas a cualquiera de estos contenedores</Text>
+      </View>
+      <View style={{ flex: 1, marginHorizontal: 14, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
         <MapFrame uri={`${API_URL}/mapa${dark ? '?theme=dark' : ''}`} />
       </View>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}
-        contentContainerStyle={{ padding: 12, gap: 10 }}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 100, gap: 10 }}
       >
         {points.map((p) => (
-          <View key={p.id} style={{ backgroundColor: colors.soft, borderRadius: 12, padding: 10, width: 200 }}>
+          <View key={p.id} style={[s.card, { padding: 12, width: 210 }]}>
             <Text style={s.bold} numberOfLines={1}>
               ♻️ {p.name}
             </Text>

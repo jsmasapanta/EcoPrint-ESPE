@@ -4,11 +4,11 @@
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://CAMBIA-ESTO.sslip.io" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://3.211.103.180.sslip.io" }
     },
     "production": {
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_API_URL": "https://CAMBIA-ESTO.sslip.io" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://3.211.103.180.sslip.io" }
     }
   }
 }

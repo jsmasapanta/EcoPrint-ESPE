@@ -5,7 +5,7 @@ import { api, Order, RecyclingRecord, User } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { ThemeMode, useTheme } from '../../lib/theme';
 import { pickPhoto } from '../../lib/photo';
-import { Avatar, Button, Card, Chip, ErrorText, notify, Screen, SectionTitle, Stat } from '../../components/ui';
+import { Avatar, Button, Card, Chip, ErrorText, Ionicons, notify, Screen, SectionTitle, Stat } from '../../components/ui';
 
 const STATUS: Record<string, string> = {
   PENDIENTE: '🕒 Pendiente',
@@ -57,15 +57,8 @@ export default function Profile() {
 
   if (!user) return null;
 
-  const Row = ({ label, value }: { label: string; value?: string | null }) => (
-    <View style={[s.row, { justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.border }]}>
-      <Text style={s.muted}>{label}</Text>
-      <Text style={[s.text, { fontWeight: '600', flexShrink: 1, textAlign: 'right' }]}>{value || '—'}</Text>
-    </View>
-  );
-
   return (
-    <Screen onRefresh={load}>
+    <Screen onRefresh={load} title="Mi perfil">
       <Card style={{ alignItems: 'center' }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" onPress={changePhoto}>
           <Avatar name={user.name} photo={user.photo} size={110} />
@@ -74,14 +67,14 @@ export default function Profile() {
               position: 'absolute',
               right: 0,
               bottom: 0,
-              backgroundColor: colors.card,
+              backgroundColor: colors.primary,
               borderRadius: 16,
-              padding: 6,
-              borderWidth: 1,
-              borderColor: colors.border,
+              padding: 7,
+              borderWidth: 3,
+              borderColor: colors.card,
             }}
           >
-            <Text>{uploading ? '⏳' : '📷'}</Text>
+            <Ionicons name={uploading ? 'hourglass' : 'camera'} size={16} color="#fff" />
           </View>
         </Pressable>
         <Text style={[s.h2, { marginTop: 12, textAlign: 'center' }]}>{user.name}</Text>
@@ -90,9 +83,9 @@ export default function Profile() {
           <Text style={{ color: colors.green, fontWeight: '700' }}>{ROLE[user.role]}</Text>
         </View>
         <View style={{ flexDirection: 'row', marginTop: 16, gap: 10, alignSelf: 'stretch' }}>
-          <Stat label="Puntos" value={user.points} />
-          <Stat label="Botellas" value={history.length} />
-          <Stat label="Pedidos" value={orders.length} />
+          <Stat icon="star" label="Puntos" value={user.points} />
+          <Stat icon="leaf" label="Botellas" value={history.length} />
+          <Stat icon="cube" label="Pedidos" value={orders.length} />
         </View>
       </Card>
       <ErrorText>{error}</ErrorText>
@@ -147,7 +140,17 @@ export default function Profile() {
         </Card>
       ))}
 
-      <Button variant="outline" title="Cerrar sesión" onPress={logout} style={{ marginTop: 24 }} />
+      <Button variant="danger" icon="log-out-outline" title="Cerrar sesión" onPress={logout} style={{ marginTop: 24 }} />
     </Screen>
+  );
+}
+
+function Row({ label, value }: { label: string; value?: string | null }) {
+  const { s, colors } = useTheme();
+  return (
+    <View style={[s.row, { justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.border }]}>
+      <Text style={s.muted}>{label}</Text>
+      <Text style={[s.text, { fontWeight: '600', flexShrink: 1, textAlign: 'right' }]}>{value || '—'}</Text>
+    </View>
   );
 }

@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { api, Product, Redemption, Reward } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../lib/theme';
-import { Button, Card, Chip, ErrorText, notify, ProgressBar, Screen, SectionTitle } from '../../components/ui';
+import { Button, Card, Chip, ErrorText, GradientCard, Ionicons, notify, ProgressBar, Screen, SectionTitle } from '../../components/ui';
 
 export default function Shop() {
   const { user, setPoints, refresh } = useAuth();
@@ -62,15 +62,19 @@ export default function Shop() {
   };
 
   return (
-    <Screen onRefresh={load} maxWidth={1000}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Text style={{ fontSize: 34 }}>🪙</Text>
-        <View style={{ flex: 1 }}>
-          <Text style={s.muted}>Tienes</Text>
-          <Text style={[s.h1, { color: colors.green }]}>{points} puntos</Text>
+    <Screen onRefresh={load} maxWidth={1000} title="Tienda" subtitle="Canjea tus puntos por premios">
+      <GradientCard style={{ marginBottom: 4 }}>
+        <View style={[s.row, { gap: 14 }]}>
+          <View style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: '#ffffff26', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="wallet" size={26} color="#fff" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#ffffffcc', fontWeight: '600' }}>Tu saldo</Text>
+            <Text numberOfLines={1} style={{ color: '#fff', fontSize: 30, fontWeight: '900', letterSpacing: -1 }}>{points} pts</Text>
+          </View>
+          <Button title="Ganar" variant="outline" color="#fff" icon="add" onPress={() => router.push('/scan')} style={{ minWidth: 0 }} />
         </View>
-        <Button title="Ganar más" variant="outline" onPress={() => router.push('/scan')} style={{ paddingVertical: 8 }} />
-      </Card>
+      </GradientCard>
       <ErrorText>{error}</ErrorText>
 
       <SectionTitle>Premios impresos en 3D</SectionTitle>
@@ -93,7 +97,7 @@ export default function Shop() {
               >
                 <Image source={{ uri: p.imageUrl }} style={{ width: '100%', aspectRatio: 1 }} accessibilityLabel={p.name} />
                 {ok ? (
-                  <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: colors.green, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                  <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
                     <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>¡Alcanza!</Text>
                   </View>
                 ) : null}
@@ -151,7 +155,8 @@ export default function Shop() {
       ))}
 
       <Button
-        title="🛒 Comprar figuras personalizadas"
+        title="Comprar figuras personalizadas"
+        icon="cart"
         variant="outline"
         onPress={() => router.push('/catalogo')}
         style={{ marginTop: 20 }}

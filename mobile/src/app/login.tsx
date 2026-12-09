@@ -4,7 +4,7 @@ import { Redirect } from 'expo-router';
 import { api, ApiError, Impact, Options } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/theme';
-import { Button, Card, ChipSelect, ErrorText, Input, Stat } from '../components/ui';
+import { Button, Card, ChipSelect, ErrorText, GradientCard, IconName, Ionicons, Input } from '../components/ui';
 
 type Mode = 'login' | 'register' | 'verify';
 
@@ -103,21 +103,33 @@ export default function Login() {
   const domain = opts?.emailDomain ?? 'espe.edu.ec';
 
   const hero = (
-    <View style={{ flex: wide ? 1 : undefined, padding: wide ? 40 : 8, justifyContent: 'center' }}>
-      <Text style={{ fontSize: 56, textAlign: wide ? 'left' : 'center' }}>♻️</Text>
-      <Text style={[s.h1, { fontSize: wide ? 44 : 32, color: colors.green, textAlign: wide ? 'left' : 'center' }]}>
-        EcoPrint ESPE
-      </Text>
-      <Text style={[s.muted, { fontSize: wide ? 18 : 15, marginTop: 6, textAlign: wide ? 'left' : 'center' }]}>
-        Recicla tus botellas PET en los puntos verdes del campus, gana puntos y cámbialos por figuras impresas en 3D.
-      </Text>
-      {impact ? (
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 20, flexWrap: 'wrap' }}>
-          <Stat icon="🧴" value={impact.bottles} label="botellas recicladas" />
-          <Stat icon="🌎" value={`${impact.kgCo2} kg`} label="CO₂ evitado" />
-          <Stat icon="🎓" value={impact.students ?? 0} label="estudiantes" />
+    <View style={{ flex: wide ? 1 : undefined, justifyContent: 'center', marginTop: wide ? 0 : Platform.OS === 'web' ? 0 : 30 }}>
+      <GradientCard style={{ padding: wide ? 16 : 0 }}>
+        <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: '#ffffff26', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="leaf" size={32} color="#fff" />
         </View>
-      ) : null}
+        <Text style={{ color: '#fff', fontSize: wide ? 44 : 34, fontWeight: '900', letterSpacing: -1, marginTop: 14 }}>EcoPrint ESPE</Text>
+        <Text style={{ color: '#ffffffdd', fontSize: wide ? 18 : 15, marginTop: 6, lineHeight: 22 }}>
+          Recicla tus botellas PET en los puntos verdes del campus, gana puntos y cámbialos por figuras impresas en 3D.
+        </Text>
+        {impact ? (
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 18, flexWrap: 'wrap' }}>
+            {(
+              [
+                ['water', impact.bottles, 'botellas'],
+                ['earth', `${impact.kgCo2} kg`, 'CO₂ evitado'],
+                ['school', impact.students ?? 0, 'estudiantes'],
+              ] as [IconName, string | number, string][]
+            ).map(([icon, value, label]) => (
+              <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#ffffff21', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 }}>
+                <Ionicons name={icon} size={15} color="#fff" />
+                <Text style={{ color: '#fff', fontWeight: '800' }}>{value}</Text>
+                <Text style={{ color: '#ffffffcc', fontSize: 12 }}>{label}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </GradientCard>
     </View>
   );
 

@@ -10,3 +10,6 @@ mobile/ios/
 mobile/android/
 deploy/backups/
 *.dump
+
+# APK compilados (se comparten por WhatsApp, no van al repo)
+*.apk

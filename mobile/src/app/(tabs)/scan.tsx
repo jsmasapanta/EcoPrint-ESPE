@@ -96,7 +96,7 @@ export default function Scan() {
   const waiting = cooldown > 0;
 
   return (
-    <Screen onRefresh={loadStatus} maxWidth={560}>
+    <Screen onRefresh={loadStatus} maxWidth={560} title="Reciclar" subtitle="Escanea el QR del punto verde">
       {status ? (
         <Card style={blocked ? { backgroundColor: colors.warn, borderColor: colors.warn } : undefined}>
           <View style={[s.row, { justifyContent: 'space-between', marginBottom: 8 }]}>
@@ -154,10 +154,11 @@ export default function Scan() {
       {!blocked ? (
         <View style={{ marginTop: 16 }}>
           {scanning ? (
-            <Button variant="outline" title="Cancelar" onPress={() => setScanning(false)} />
+            <Button variant="outline" icon="close" title="Cancelar" onPress={() => setScanning(false)} />
           ) : (
             <Button
-              title={waiting ? `⏳ Espera ${cooldown} s para la siguiente botella` : '📷  Escanear QR del punto verde'}
+              icon={waiting ? 'time' : 'scan'}
+              title={waiting ? `Espera ${cooldown} s para la siguiente botella` : 'Escanear QR del punto verde'}
               disabled={waiting}
               onPress={startCamera}
             />
