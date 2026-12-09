@@ -1,0 +1,24 @@
+# DOMAIN viene del .env (ej. 3.85.10.20.sslip.io). Caddy saca el certificado HTTPS solo.
+{$DOMAIN} {
+	encode gzip
+
+	# API, pantallas de kiosco, mapa, salud y documentación → NestJS
+	@api path /api/* /kiosk/* /mapa /health /docs /docs/*
+	handle @api {
+		reverse_proxy api:3000
+	}
+
+	# Todo lo demás es la web (aplicación de una sola página)
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

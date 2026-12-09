@@ -1,0 +1,173 @@
+// Modelo de datos de EcoPrint ESPE
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  OPERATOR // entrega premios y actualiza pedidos
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDIENTE
+  EN_IMPRESION
+  LISTO
+  ENTREGADO
+  CANCELADO
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(USER)
+  points       Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  // Datos del estudiante. Cédula y celular van cifrados (AES-256-GCM); cedulaHash permite UNIQUE sin guardarla en claro
+  cedulaEnc  String?
+  cedulaHash String? @unique
+  phoneEnc   String?
+  altEmail   String?
+  career     String?
+  level      Int?
+  photo      String? // data URL (jpeg/png/webp) recortada en el cliente
+  consentAt  DateTime? // aceptó el tratamiento de datos (LOPDP)
+
+  // Verificación del correo institucional y bloqueo por intentos fallidos
+  emailVerified  Boolean   @default(false)
+  verifyCodeHash String?
+  verifyCodeExp  DateTime?
+  verifyAttempts Int       @default(0)
+  failedLogins   Int       @default(0)
+  lockedUntil    DateTime?
+
+  orders        Order[]
+  recyclings    RecyclingRecord[]
+  redemptions   Redemption[]
+  notifications Notification[]
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
+// Figura del catálogo 3D
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  category    String // animales, personajes, accesorios, decoracion
+  imageUrl    String
+  dimensions  String // ej. "8 x 5 x 6 cm"
+  price       Float
+  colors      String[]
+  sizes       String[] // ej. ["S", "M", "L"]
+  pointsCost  Int? // si tiene valor, se puede reclamar como premio con puntos
+  stock       Int      @default(20)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  orders Order[]
+}
+
+// Pedido (compra o figura personalizada)
+model Order {
+  id           String      @id @default(uuid())
+  userId       String
+  productId    String
+  color        String
+  size         String
+  notes        String?
+  basePrice    Float
+  discount     Float       @default(0)
+  total        Float
+  pointsSpent  Int         @default(0) // > 0 cuando es un premio reclamado con puntos
+  status       OrderStatus @default(PENDIENTE)
+  redemptionId String?     @unique
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id])
+  product    Product     @relation(fields: [productId], references: [id])
+  redemption Redemption? @relation(fields: [redemptionId], references: [id])
+}
+
+// Punto verde de la ESPE donde se depositan botellas
+model GreenPoint {
+  id        String   @id @default(uuid())
+  name      String
+  location  String
+  latitude  Float?
+  longitude Float?
+  secret    String // clave para firmar los QR (nunca se expone)
+  kioskKey  String   @unique // clave para abrir la pantalla del QR dinámico
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  recyclings RecyclingRecord[]
+}
+
+// Registro de reciclaje: cada QR (nonce) solo se puede usar una vez
+model RecyclingRecord {
+  id           String   @id @default(uuid())
+  userId       String
+  greenPointId String
+  nonce        String   @unique
+  points       Int
+  createdAt    DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id])
+  greenPoint GreenPoint @relation(fields: [greenPointId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
+enum RewardType {
+  DESCUENTO_PORCENTAJE // descuento % en un pedido
+  CUPON // beneficio externo (ej. cupón de $5 en el bar)
+}
+
+model Reward {
+  id          String     @id @default(uuid())
+  name        String
+  description String
+  type        RewardType
+  value       Float // porcentaje o monto
+  cost        Int // puntos necesarios
+  stock       Int        @default(100)
+  active      Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+
+  redemptions Redemption[]
+}
+
+model Redemption {
+  id        String   @id @default(uuid())
+  userId    String
+  rewardId  String
+  code      String   @unique
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  reward Reward @relation(fields: [rewardId], references: [id])
+  order  Order?
+}

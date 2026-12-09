@@ -1,0 +1,34 @@
+# Levanta todo localmente:  docker compose up -d --build
+# Solo la base de datos (para desarrollar con npm run start:dev):  docker compose up -d db
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ecoprint
+      POSTGRES_PASSWORD: ecoprint
+      POSTGRES_DB: ecoprint
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecoprint"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://ecoprint:ecoprint@db:5432/ecoprint?schema=public
+      JWT_SECRET: ${JWT_SECRET:-solo-para-desarrollo-local}
+      ALLOWED_EMAIL_DOMAIN: espe.edu.ec
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

@@ -1,0 +1,70 @@
+interface Point {
+  id: string;
+  name: string;
+  location: string;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+// Centro del campus Sangolquí de la ESPE
+const CAMPUS: [number, number] = [-0.3128, -78.4455];
+
+/** Mapa público de los puntos verdes. Los datos van como JSON escapado para evitar inyección de HTML. */
+export function mapHtml(points: Point[], dark: boolean) {
+  const data = JSON.stringify(points.filter((p) => p.latitude != null && p.longitude != null)).replace(
+    /</g,
+    '\\u003c',
+  );
+  return `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puntos verdes · EcoPrint ESPE</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html,body,#map { height:100%; margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  body { background:${dark ? '#0b1410' : '#f3faf6'}; }
+  ${dark ? '.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }' : ''}
+  .pin { width:34px; height:34px; border-radius:50%; background:#1f8a4c; color:#fff; display:flex;
+         align-items:center; justify-content:center; font-size:18px; border:3px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.35); }
+  .me { width:16px; height:16px; border-radius:50%; background:#2563eb; border:3px solid #fff; box-shadow:0 0 0 6px rgba(37,99,235,.25); }
+  .leaflet-popup-content b { color:#1f8a4c; }
+  #locate { position:absolute; z-index:1000; right:12px; bottom:24px; border:0; border-radius:24px; padding:10px 14px;
+            background:#1f8a4c; color:#fff; font-weight:700; box-shadow:0 4px 12px rgba(0,0,0,.25); cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<button id="locate">📍 ¿Cuál me queda cerca?</button>
+<script>
+  const points = ${data};
+  const map = L.map('map').setView(${JSON.stringify(CAMPUS)}, 17);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap'
+  }).addTo(map);
+  const icon = L.divIcon({ className: '', html: '<div class="pin">♻️</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const markers = points.map((p) => {
+    const m = L.marker([p.latitude, p.longitude], { icon }).addTo(map);
+    m.base = '<b>' + esc(p.name) + '</b><br>' + esc(p.location);
+    return m.bindPopup(m.base);
+  });
+  if (markers.length) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.4), { maxZoom: 18 });
+
+  document.getElementById('locate').onclick = () => {
+    if (!navigator.geolocation) return alert('Tu navegador no permite ubicación');
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const me = L.latLng(pos.coords.latitude, pos.coords.longitude);
+      L.marker(me, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [16, 16] }) }).addTo(map);
+      let best = null;
+      for (const m of markers) { const d = me.distanceTo(m.getLatLng()); if (!best || d < best.d) best = { m, d }; }
+      if (best) { map.setView(best.m.getLatLng(), 18); best.m.openPopup();
+        best.m.setPopupContent(best.m.base + '<br>📏 a ' + Math.round(best.d) + ' m de ti'); }
+    }, () => alert('No pudimos obtener tu ubicación'));
+  };
+</script>
+</body>
+</html>`;
+}

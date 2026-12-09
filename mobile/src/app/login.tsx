@@ -1,0 +1,274 @@
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { api, ApiError, Impact, Options } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { useTheme } from '../lib/theme';
+import { Button, Card, ChipSelect, ErrorText, Input, Stat } from '../components/ui';
+
+type Mode = 'login' | 'register' | 'verify';
+
+export default function Login() {
+  const { user, login, register, verify } = useAuth();
+  const { colors, s } = useTheme();
+  const { width } = useWindowDimensions();
+  const wide = width > 900;
+
+  const [mode, setMode] = useState<Mode>('login');
+  const [opts, setOpts] = useState<Options | null>(null);
+  const [impact, setImpact] = useState<Impact | null>(null);
+  const [f, setF] = useState({
+    name: '',
+    email: '',
+    cedula: '',
+    phone: '',
+    altEmail: '',
+    career: '',
+    level: 0,
+    password: '',
+    password2: '',
+    acceptTerms: false,
+  });
+  const [code, setCode] = useState('');
+  const [info, setInfo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (v: any) => setF((x) => ({ ...x, [k]: v }));
+
+  useEffect(() => {
+    api<Options>('/auth/options').then(setOpts).catch(() => {});
+    api<Impact>('/stats/impact').then(setImpact).catch(() => {});
+  }, []);
+
+  if (user) return <Redirect href="/" />;
+
+  const go = (m: Mode) => {
+    setError(null);
+    setInfo(null);
+    setMode(m);
+  };
+
+  const submit = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      if (mode === 'login') {
+        try {
+          await login(f.email, f.password);
+        } catch (e) {
+          if (e instanceof ApiError && e.data?.needsVerification) {
+            await api('/auth/resend', { body: { email: f.email } }).catch(() => {});
+            go('verify');
+            setInfo('Tu correo aún no está verificado. Te enviamos un código nuevo.');
+            return;
+          }
+          throw e;
+        }
+      } else if (mode === 'register') {
+        if (f.password !== f.password2) throw new Error('Las contraseñas no coinciden');
+        if (!f.career || !f.level) throw new Error('Elige tu carrera y tu nivel');
+        const r = await register({
+          name: f.name,
+          email: f.email.trim(),
+          cedula: f.cedula.trim(),
+          phone: f.phone.trim(),
+          altEmail: f.altEmail.trim() || undefined,
+          career: f.career,
+          level: f.level,
+          password: f.password,
+          acceptTerms: f.acceptTerms,
+        });
+        go('verify');
+        setInfo(r.message);
+      } else {
+        await verify(f.email, code.trim());
+      }
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resend = async () => {
+    setError(null);
+    try {
+      const r = await api<{ message: string }>('/auth/resend', { body: { email: f.email } });
+      setInfo(r.message);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  const domain = opts?.emailDomain ?? 'espe.edu.ec';
+
+  const hero = (
+    <View style={{ flex: wide ? 1 : undefined, padding: wide ? 40 : 8, justifyContent: 'center' }}>
+      <Text style={{ fontSize: 56, textAlign: wide ? 'left' : 'center' }}>♻️</Text>
+      <Text style={[s.h1, { fontSize: wide ? 44 : 32, color: colors.green, textAlign: wide ? 'left' : 'center' }]}>
+        EcoPrint ESPE
+      </Text>
+      <Text style={[s.muted, { fontSize: wide ? 18 : 15, marginTop: 6, textAlign: wide ? 'left' : 'center' }]}>
+        Recicla tus botellas PET en los puntos verdes del campus, gana puntos y cámbialos por figuras impresas en 3D.
+      </Text>
+      {impact ? (
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 20, flexWrap: 'wrap' }}>
+          <Stat icon="🧴" value={impact.bottles} label="botellas recicladas" />
+          <Stat icon="🌎" value={`${impact.kgCo2} kg`} label="CO₂ evitado" />
+          <Stat icon="🎓" value={impact.students ?? 0} label="estudiantes" />
+        </View>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: 'center',
+          padding: 20,
+          flexDirection: wide ? 'row' : 'column',
+          maxWidth: 1100,
+          width: '100%',
+          alignSelf: 'center',
+          gap: 20,
+        }}
+      >
+        {hero}
+        <View style={{ flex: wide ? 1 : undefined, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
+          <Card>
+            <Text style={[s.h2, { marginBottom: 12 }]}>
+              {mode === 'login' ? 'Ingresa a tu cuenta' : mode === 'register' ? 'Crea tu cuenta ESPE' : 'Verifica tu correo'}
+            </Text>
+
+            {mode !== 'verify' && (
+              <>
+                {mode === 'register' && (
+                  <Input label="Nombres y apellidos completos" value={f.name} onChangeText={set('name')} placeholder="Ana María Pérez López" />
+                )}
+                <Input
+                  label="Correo institucional"
+                  value={f.email}
+                  onChangeText={set('email')}
+                  placeholder={`usuario@${domain}`}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  autoComplete="email"
+                />
+              </>
+            )}
+
+            {mode === 'register' && (
+              <>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <Input label="Cédula" value={f.cedula} onChangeText={set('cedula')} placeholder="1712345678" keyboardType="number-pad" maxLength={10} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Input label="Celular" value={f.phone} onChangeText={set('phone')} placeholder="0991234567" keyboardType="phone-pad" maxLength={10} />
+                  </View>
+                </View>
+                <Input
+                  label="Correo alternativo (opcional)"
+                  value={f.altEmail}
+                  onChangeText={set('altEmail')}
+                  placeholder="tucorreo@gmail.com"
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                />
+                <ChipSelect label="Carrera" options={opts?.careers ?? []} value={f.career} onChange={set('career')} />
+                <ChipSelect label="Nivel" options={opts?.levels ?? []} value={f.level} onChange={set('level')} format={(n) => `${n}.º`} />
+              </>
+            )}
+
+            {mode !== 'verify' ? (
+              <Input
+                label="Contraseña"
+                value={f.password}
+                onChangeText={set('password')}
+                placeholder={mode === 'register' ? '8+ caracteres, mayúscula, minúscula y número' : '••••••••'}
+                secureTextEntry
+                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                onSubmitEditing={mode === 'login' ? submit : undefined}
+              />
+            ) : null}
+            {mode === 'register' && (
+              <>
+                <Input label="Repite la contraseña" value={f.password2} onChangeText={set('password2')} secureTextEntry />
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: f.acceptTerms }}
+                  onPress={() => set('acceptTerms')(!f.acceptTerms)}
+                  style={[s.row, { gap: 10, marginBottom: 8 }]}
+                >
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 6,
+                      borderWidth: 2,
+                      borderColor: colors.green,
+                      backgroundColor: f.acceptTerms ? colors.green : 'transparent',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {f.acceptTerms ? <Text style={{ color: '#fff', fontWeight: '800' }}>✓</Text> : null}
+                  </View>
+                  <Text style={[s.muted, { flex: 1, fontSize: 13 }]}>
+                    Acepto que EcoPrint ESPE trate mis datos (cédula, celular y carrera) solo para gestionar mis puntos y
+                    premios, según la Ley Orgánica de Protección de Datos Personales. Puedo eliminar mi cuenta cuando quiera.
+                  </Text>
+                </Pressable>
+              </>
+            )}
+
+            {mode === 'verify' && (
+              <>
+                <Text style={[s.muted, { marginBottom: 12 }]}>
+                  Escribe el código de 6 dígitos que llegó a <Text style={s.bold}>{f.email}</Text>. Revisa también la
+                  carpeta de spam.
+                </Text>
+                <Input
+                  label="Código"
+                  value={code}
+                  onChangeText={setCode}
+                  placeholder="123456"
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                  style={{ fontSize: 26, letterSpacing: 8, textAlign: 'center' }}
+                  onSubmitEditing={submit}
+                />
+              </>
+            )}
+
+            {info ? <Text style={{ color: colors.green, marginVertical: 6 }}>{info}</Text> : null}
+            <ErrorText>{error}</ErrorText>
+            <Button
+              title={mode === 'login' ? 'Ingresar' : mode === 'register' ? 'Crear cuenta' : 'Verificar y entrar'}
+              onPress={submit}
+              loading={busy}
+            />
+            {mode === 'verify' ? (
+              <Button variant="outline" style={{ marginTop: 10 }} title="Reenviar código" onPress={resend} />
+            ) : null}
+            <Button
+              variant="outline"
+              style={{ marginTop: 10 }}
+              title={mode === 'login' ? '¿No tienes cuenta? Regístrate' : 'Ya tengo cuenta'}
+              onPress={() => go(mode === 'login' ? 'register' : 'login')}
+            />
+          </Card>
+          <Text style={[s.muted, { textAlign: 'center', fontSize: 12, marginTop: 12 }]}>
+            Solo para estudiantes de la Universidad de las Fuerzas Armadas ESPE · @{domain}
+          </Text>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

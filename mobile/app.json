@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "EcoPrint ESPE",
+    "slug": "ecoprint-espe",
+    "scheme": "ecoprint",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ec.edu.espe.ecoprint"
+    },
+    "android": {
+      "package": "ec.edu.espe.ecoprint",
+      "adaptiveIcon": {
+        "backgroundColor": "#E3F6EC",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "EcoPrint usa la cámara para leer el QR de los puntos verdes.",
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "EcoPrint usa tus fotos para tu foto de perfil y las fotos de los productos.",
+          "cameraPermission": "EcoPrint usa la cámara para tu foto de perfil.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
