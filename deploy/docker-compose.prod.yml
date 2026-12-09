@@ -17,6 +17,28 @@ services:
       interval: 5s
       retries: 10
 
+  # Respaldo diario de la base en deploy/backups (guarda los últimos 14 días). Restaurar: ver AWS.md
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          f=/backups/ecoprint_$$(date +%F_%H%M).dump
+          pg_dump -h db -U ecoprint -Fc ecoprint > "$$f" && echo "respaldo OK $$f" || echo "ERROR en el respaldo"
+          find /backups -name '*.dump' -mtime +14 -delete
+          sleep 86400
+        done
+
   api:
     build: ../backend
     restart: unless-stopped

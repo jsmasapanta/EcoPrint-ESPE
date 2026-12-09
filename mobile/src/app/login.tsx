@@ -221,7 +221,8 @@ export default function Login() {
                   </View>
                   <Text style={[s.muted, { flex: 1, fontSize: 13 }]}>
                     Acepto que EcoPrint ESPE trate mis datos (cédula, celular y carrera) solo para gestionar mis puntos y
-                    premios, según la Ley Orgánica de Protección de Datos Personales. Puedo eliminar mi cuenta cuando quiera.
+                    premios, según la Ley Orgánica de Protección de Datos Personales. Mis datos se guardan cifrados en servidores de
+                    Amazon Web Services (EE. UU.) y no se comparten con terceros. Puedo eliminar mi cuenta cuando quiera.
                   </Text>
                 </Pressable>
               </>

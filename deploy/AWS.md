@@ -55,6 +55,12 @@ docker compose -f docker-compose.prod.yml exec api npm run seed   # admin, premi
 docker compose -f docker-compose.prod.yml logs -f api        # ver la API (y los códigos si no hay SMTP)
 ```
 
+### Antes de abrirlo a estudiantes reales
+
+- `SEED_DEMO=false` y una `SEED_ADMIN_PASSWORD` propia y fuerte: las cuentas demo tienen contraseñas publicadas en el README.
+- SMTP configurado: registra una cuenta tuya y confirma que el código llega al correo `@espe.edu.ec` (revisa spam).
+- Guarda el `.env` (sobre todo `DATA_KEY`) fuera de la EC2, por ejemplo en tu gestor de contraseñas. Sin `DATA_KEY` un respaldo no sirve para leer cédulas ni celulares.
+
 Listo:
 - Web: `https://<IP>.sslip.io`
 - Documentación de la API: `https://<IP>.sslip.io/docs`
@@ -85,3 +91,27 @@ Al terminar el semestre: **Terminate** la instancia y libera la Elastic IP (cobr
 - HTTPS obligatorio (Caddy redirige 80 → 443) + HSTS.
 - Secretos solo en `deploy/.env` (está en `.gitignore`).
 - La API se niega a arrancar en producción si `JWT_SECRET` o `DATA_KEY` son débiles o faltan.
+
+## Respaldos de la base
+
+El servicio `backup` hace un respaldo diario en `deploy/backups/` y guarda los últimos 14 días:
+
+```bash
+docker compose -f docker-compose.prod.yml logs backup      # debe decir "respaldo OK"
+ls -lh backups/
+```
+
+Esos archivos están en el mismo disco que la base: si se borra la EC2, se pierden. Cópialos a tu PC una vez por semana (desde PowerShell en tu PC):
+
+```powershell
+scp -i ecoprint.pem -r ubuntu@<IP>:~/EcoPrint-ESPE/deploy/backups .
+```
+
+Restaurar un respaldo (reemplaza los datos actuales):
+
+```bash
+docker compose -f docker-compose.prod.yml cp backups/<archivo>.dump db:/tmp/r.dump
+docker compose -f docker-compose.prod.yml exec db pg_restore -U ecoprint -d ecoprint --clean --if-exists /tmp/r.dump
+```
+
+Si el piloto crece o dura más que el semestre, pasa la base a RDS (respaldos automáticos): crea la instancia, cambia `DATABASE_URL` de la API y quita los servicios `db` y `backup`.

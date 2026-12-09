@@ -8,3 +8,5 @@ web-build/
 .DS_Store
 mobile/ios/
 mobile/android/
+deploy/backups/
+*.dump
