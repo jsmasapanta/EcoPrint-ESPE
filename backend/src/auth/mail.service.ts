@@ -24,7 +24,7 @@ export class MailService {
       return;
     }
     await this.transport.sendMail({
-      from: process.env.SMTP_FROM ?? `EcoPrint ESPE <${process.env.SMTP_USER}>`,
+      from: process.env.SMTP_FROM || `EcoPrint ESPE <${process.env.SMTP_USER}>`,
       to,
       subject: `${code} es tu código de EcoPrint ESPE`,
       text: `Hola ${name}:\n\nTu código para activar tu cuenta de EcoPrint ESPE es ${code}.\nVence en 15 minutos. Si no fuiste tú, ignora este correo.`,
