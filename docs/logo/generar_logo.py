@@ -52,7 +52,12 @@ def horizontal():
     x = 530 * S
     for ch in 'ECOPRINT':  # letras espaciadas
         d.text((x, 95 * S), ch, font=f1, fill=VERDE); x += d.textlength(ch, font=f1) + 22 * S
-    d.text((538 * S, 300 * S), 'E  S  P  E', font=f2, fill=(91, 122, 104))
+    try:
+        f3 = ImageFont.truetype('segoeui.ttf', 36 * S)
+    except OSError:
+        f3 = f2
+    d.text((540 * S, 285 * S), 'E  S  P  E', font=f3, fill=(91, 122, 104))
+    d.text((538 * S, 345 * S), 'Recicla, suma, canjea.', font=f2, fill=(31, 122, 77))
     return im.resize((W, H), Image.LANCZOS)
 
 if __name__ == '__main__':

@@ -175,6 +175,7 @@ export default function Login() {
       >
         ESPE
       </Text>
+      <Text style={{ color: '#fff', fontSize: 16, fontWeight: '500', marginTop: 14, letterSpacing: 0.5 }}>Recicla, suma, canjea.</Text>
       <ScrollView
         horizontal
         pagingEnabled
