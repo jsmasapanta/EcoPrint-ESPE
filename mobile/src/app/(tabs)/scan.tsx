@@ -128,7 +128,7 @@ export default function Scan() {
           <View style={{ padding: 18 }}>
             <Text style={s.h2}>¿Cómo registrar tu botella?</Text>
             <Text style={[s.muted, { marginTop: 6, lineHeight: 22 }]}>
-              1. Lleva tu botella PET a un punto verde de la ESPE.{'\n'}
+              1. Lleva tu botella plástica (agua, cola o jugo) a un punto verde de la ESPE.{'\n'}
               2. Deposítala en el contenedor.{'\n'}
               3. Escanea el QR que aparece en la pantalla del punto verde.{'\n'}
               4. ¡Recibe tus puntos al instante! El código cambia solo y sirve una vez.

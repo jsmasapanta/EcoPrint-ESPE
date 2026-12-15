@@ -79,6 +79,19 @@ export interface RecyclingStatus {
   pointsPerBottle: number;
   totalBottles: number;
 }
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  progress: number;
+  goal: number;
+  unlocked: boolean;
+}
+export interface Achievements {
+  streak: { current: number; best: number; recycledToday: boolean };
+  achievements: Achievement[];
+}
 export interface Impact {
   bottles: number;
   kgPet: number;

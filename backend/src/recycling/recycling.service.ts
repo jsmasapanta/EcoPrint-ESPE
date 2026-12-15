@@ -2,11 +2,32 @@ import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nes
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { QrService } from './qr.service';
-import { ecuadorDay } from '../common/security';
+import { ecuadorDay, ECUADOR_OFFSET_MS } from '../common/security';
 
-const POINTS_PER_SCAN = Number(process.env.POINTS_PER_SCAN ?? 10);
+// 1 botella = 1 punto
+const POINTS_PER_SCAN = Number(process.env.POINTS_PER_SCAN ?? 1);
 const COOLDOWN_SECONDS = Number(process.env.SCAN_COOLDOWN_SECONDS ?? 60);
 export const MAX_SCANS_PER_DAY = Number(process.env.MAX_SCANS_PER_DAY ?? 8);
+
+/** Día calendario de Ecuador (AAAA-MM-DD) de una fecha */
+const dayKey = (d: Date) => new Date(d.getTime() + ECUADOR_OFFSET_MS).toISOString().slice(0, 10);
+
+/** Racha actual (días seguidos hasta hoy o ayer) y la mejor racha, a partir de las fechas de reciclaje */
+export function streaks(dates: Date[], now = new Date()) {
+  const days = [...new Set(dates.map(dayKey))].sort();
+  let best = 0;
+  let run = 0;
+  let prev = '';
+  for (const d of days) {
+    run = prev && Date.parse(d) - Date.parse(prev) === 86_400_000 ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = d;
+  }
+  const today = dayKey(now);
+  const yesterday = dayKey(new Date(now.getTime() - 86_400_000));
+  const current = prev === today || prev === yesterday ? run : 0;
+  return { current, best, recycledToday: prev === today };
+}
 
 @Injectable()
 export class RecyclingService {
@@ -57,7 +78,7 @@ export class RecyclingService {
             data: { points: { increment: POINTS_PER_SCAN } },
           });
           return {
-            message: `¡Gracias por reciclar! +${POINTS_PER_SCAN} puntos`,
+            message: `¡Gracias por reciclar! +${POINTS_PER_SCAN} punto${POINTS_PER_SCAN === 1 ? '' : 's'}`,
             pointsEarned: record.points,
             totalPoints: user.points,
             greenPoint: greenPoint.name,
@@ -99,6 +120,34 @@ export class RecyclingService {
       cooldownLeft,
       pointsPerBottle: POINTS_PER_SCAN,
       totalBottles: total,
+    };
+  }
+
+  /** Racha y logros calculados desde el historial (sin tablas nuevas) */
+  async achievements(userId: string) {
+    const [records, points, prizes] = await Promise.all([
+      this.prisma.recyclingRecord.findMany({ where: { userId }, select: { createdAt: true, greenPointId: true } }),
+      this.prisma.greenPoint.count(),
+      this.prisma.order.count({ where: { userId, pointsSpent: { gt: 0 } } }),
+    ]);
+    const total = records.length;
+    const visited = new Set(records.map((r) => r.greenPointId)).size;
+    const streak = streaks(records.map((r) => r.createdAt));
+    const goal = (id: string, title: string, description: string, icon: string, progress: number, target: number) => ({
+      id, title, description, icon, progress: Math.min(progress, target), goal: target, unlocked: progress >= target,
+    });
+    return {
+      streak,
+      achievements: [
+        goal('primera', 'Primera botella', 'Recicla tu primera botella', 'water', total, 1),
+        goal('diez', 'Reciclador', 'Recicla 10 botellas', 'leaf', total, 10),
+        goal('cincuenta', 'Guardián verde', 'Recicla 50 botellas', 'earth', total, 50),
+        goal('cien', 'Héroe del planeta', 'Recicla 100 botellas', 'trophy', total, 100),
+        goal('racha3', 'Constante', 'Recicla 3 días seguidos', 'flame', streak.best, 3),
+        goal('racha7', 'Imparable', 'Recicla 7 días seguidos', 'flash', streak.best, 7),
+        goal('explorador', 'Explorador', 'Recicla en todos los puntos verdes', 'map', visited, Math.max(1, points)),
+        goal('premio', 'Primer premio', 'Canjea tu primer premio en 3D', 'gift', prizes, 1),
+      ],
     };
   }
 

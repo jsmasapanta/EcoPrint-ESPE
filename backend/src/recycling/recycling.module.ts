@@ -74,6 +74,13 @@ export class RecyclingController {
     return this.recycling.status(user.sub);
   }
 
+  @Get('recycling/achievements')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  achievements(@CurrentUser() user: AuthUser) {
+    return this.recycling.achievements(user.sub);
+  }
+
   @Get('recycling/history')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ImageBackground, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { api, Product, RecyclingStatus } from '../../lib/api';
+import { Achievements, api, Product, RecyclingStatus } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../lib/theme';
 import {
@@ -34,6 +34,7 @@ export default function Home() {
   const [status, setStatus] = useState<RecyclingStatus | null>(null);
   const [prizes, setPrizes] = useState<Product[]>([]);
   const [unread, setUnread] = useState(0);
+  const [ach, setAch] = useState<Achievements | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -45,6 +46,7 @@ export default function Home() {
         api<{ unread: number }>('/notifications/mine'),
         refresh(),
       ]);
+      api<Achievements>('/recycling/achievements').then(setAch).catch(() => {});
       setStatus(st);
       setPrizes(pr);
       setUnread(n.unread);
@@ -222,7 +224,7 @@ export default function Home() {
             <View style={{ flex: 1 }}>
               <Text style={[s.h2, { color: colors.yellowInk }]}>Botellas de hoy</Text>
               <Text style={{ fontSize: 13, color: colors.yellowInk }}>
-                {status.blocked ? 'Se activa mañana a las 00:00' : `+${status.pointsPerBottle} pts por botella`}
+                {status.blocked ? 'Se activa mañana a las 00:00' : `+${status.pointsPerBottle} punto${status.pointsPerBottle === 1 ? '' : 's'} por botella`}
               </Text>
             </View>
             <Text
@@ -272,6 +274,45 @@ export default function Home() {
         <Stat icon="leaf" tone="peach" value={bottles} label="botellas recicladas" />
         <Stat icon="earth" tone="blue" value={`${co2(bottles)} kg`} label="CO₂ evitado" />
       </View>
+      {ach ? (
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+          <Stat
+            icon="flame"
+            tone="yellow"
+            value={`${ach.streak.current} ${ach.streak.current === 1 ? 'día' : 'días'}`}
+            label={ach.streak.recycledToday || ach.streak.current === 0 ? 'racha actual' : 'recicla hoy para no perderla'}
+          />
+          <Stat icon="ribbon" tone="lilac" value={`${ach.achievements.filter((a) => a.unlocked).length}/${ach.achievements.length}`} label="logros" />
+        </View>
+      ) : null}
+
+      {ach ? (
+        <>
+          <SectionTitle>Logros</SectionTitle>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 18, gap: 10 }}>
+            {ach.achievements.map((a) => (
+              <View
+                key={a.id}
+                accessibilityLabel={`${a.title}: ${a.unlocked ? 'conseguido' : `${a.progress} de ${a.goal}`}`}
+                style={[s.card, { width: 120, padding: 12, alignItems: 'center', gap: 6 }, a.unlocked ? { backgroundColor: colors.lilac, borderColor: colors.lilac } : { opacity: 0.75 }]}
+              >
+                <IconCircle
+                  name={(a.unlocked ? a.icon : 'lock-closed') as any}
+                  size={44}
+                  color={a.unlocked ? colors.lilacInk : colors.muted}
+                  bg={a.unlocked ? '#ffffff99' : colors.bg}
+                />
+                <Text style={[s.bold, { fontSize: 13, textAlign: 'center' }, a.unlocked && { color: colors.lilacInk }]} numberOfLines={2}>
+                  {a.title}
+                </Text>
+                <Text style={[s.muted, { fontSize: 11, textAlign: 'center' }, a.unlocked && { color: colors.lilacInk }]} numberOfLines={2}>
+                  {a.unlocked ? a.description : `${a.progress}/${a.goal} · ${a.description}`}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
 
       <SectionTitle>Explorar</SectionTitle>
       <ScrollView

@@ -125,7 +125,7 @@ export default function Login() {
     {
       img: FOTOS.botella,
       title: '¿Qué es EcoPrint?',
-      text: 'Recicla tus botellas PET en los puntos verdes del campus.',
+      text: 'Recicla tus botellas plásticas en los puntos verdes del campus.',
     },
     {
       img: FOTOS.impresora3d,
@@ -150,6 +150,11 @@ export default function Login() {
         paddingTop: wide ? 0 : 40,
       }}
     >
+      <Image
+        source={require('../../assets/splash-icon.png')}
+        style={{ width: 68, height: 68, marginBottom: 14 }}
+        accessibilityLabel="Logo de EcoPrint"
+      />
       <Text
         style={{
           color: '#fff',

@@ -73,7 +73,7 @@ function Summary() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Stat icon="school" value={d.users} label="estudiantes" />
         <Stat icon="water" value={d.bottles} label="botellas" />
-        <Stat icon="scale" value={`${d.kgPet} kg`} label="PET recolectado" />
+        <Stat icon="scale" value={`${d.kgPet} kg`} label="plástico recolectado" />
         <Stat icon="earth" value={`${d.kgCo2} kg`} label="CO₂ evitado" />
         <Stat icon="star" value={d.pointsGiven} label="puntos entregados" />
         <Stat icon="cube" value={d.pendingOrders} label="pedidos por atender" />

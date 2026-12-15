@@ -56,7 +56,7 @@ export function isValidCedula(ced: string): boolean {
 }
 
 /** Ecuador continental es UTC-5 todo el año (sin horario de verano) */
-const ECUADOR_OFFSET_MS = -5 * 3600_000;
+export const ECUADOR_OFFSET_MS = -5 * 3600_000;
 
 /** Inicio del día de hoy y de mañana en hora de Ecuador, como instantes UTC */
 export function ecuadorDay(now = new Date()) {

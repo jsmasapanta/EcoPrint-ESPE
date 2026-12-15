@@ -11,7 +11,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "seed": "ts-node --transpile-only prisma/seed.ts",
-    "test": "node --require ts-node/register/transpile-only --test test/security.test.ts"
+    "test": "node --require ts-node/register/transpile-only --test test/security.test.ts test/streaks.test.ts"
   },
   "prisma": {
     "seed": "ts-node --transpile-only prisma/seed.ts"

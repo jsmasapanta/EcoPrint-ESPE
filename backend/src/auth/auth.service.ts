@@ -116,7 +116,7 @@ export class AuthService {
       data: {
         userId: ok.id,
         title: '¡Bienvenido a EcoPrint ESPE! ♻️',
-        body: 'Lleva tus botellas PET a un punto verde, escanea el QR y canjea tus puntos por figuras 3D.',
+        body: 'Lleva tus botellas plásticas a un punto verde, escanea el QR y canjea tus puntos por figuras 3D.',
       },
     });
     return this.session(ok);
