@@ -1,7 +1,26 @@
+import { useEffect, useRef } from 'react';
+import type { MapFrameProps } from './MapFrame';
+
 /** Web: react-native-webview no funciona en navegador, se usa un iframe */
-export function MapFrame({ uri }: { uri: string }) {
+export function MapFrame({ uri, onPoint, focus }: MapFrameProps) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const listen = (e: MessageEvent) => {
+      if (e.source !== ref.current?.contentWindow) return; // solo mensajes de nuestro mapa
+      try {
+        const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+        if (d?.type === 'ecoprint:point') onPoint?.(d.id);
+      } catch {}
+    };
+    window.addEventListener('message', listen);
+    return () => window.removeEventListener('message', listen);
+  }, [onPoint]);
+  useEffect(() => {
+    if (focus) ref.current?.contentWindow?.postMessage(JSON.stringify({ type: 'ecoprint:focus', id: focus.id }), '*');
+  }, [focus]);
   return (
     <iframe
+      ref={ref}
       src={uri}
       title="Mapa de puntos verdes"
       allow="geolocation"

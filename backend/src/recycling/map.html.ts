@@ -49,8 +49,25 @@ export function mapHtml(points: Point[], dark: boolean) {
   const markers = points.map((p) => {
     const m = L.marker([p.latitude, p.longitude], { icon }).addTo(map);
     m.base = '<b>' + esc(p.name) + '</b><br>' + esc(p.location);
+    m.pointId = p.id;
+    // Avisa a la app (WebView en celular, iframe en web) para abrir la ficha del punto
+    m.on('click', () => send({ type: 'ecoprint:point', id: p.id }));
     return m.bindPopup(m.base);
   });
+  function send(msg) {
+    const s = JSON.stringify(msg);
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(s);
+    else if (window.parent !== window) window.parent.postMessage(s, '*');
+  }
+  // La app pide centrar un punto cuando tocan su tarjeta
+  function focusPoint(id) {
+    const m = markers.find((x) => x.pointId === id);
+    if (m) { map.setView(m.getLatLng(), 18); m.openPopup(); }
+  }
+  window.addEventListener('message', (e) => {
+    try { const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; if (d && d.type === 'ecoprint:focus') focusPoint(d.id); } catch {}
+  });
+  window.ecoprintFocus = focusPoint;
   if (markers.length) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.4), { maxZoom: 18 });
 
   document.getElementById('locate').onclick = () => {

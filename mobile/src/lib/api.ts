@@ -113,6 +113,7 @@ export interface GreenPoint {
   latitude: number | null;
   longitude: number | null;
   kioskKey?: string;
+  bottles?: number;
   active?: boolean;
 }
 export interface Product {

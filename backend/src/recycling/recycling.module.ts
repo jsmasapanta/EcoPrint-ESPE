@@ -55,8 +55,13 @@ export class RecyclingController {
   ) {}
 
   @Get('green-points')
-  greenPoints() {
-    return this.prisma.greenPoint.findMany({ where: { active: true }, select: publicGreenPoint });
+  async greenPoints() {
+    const points = await this.prisma.greenPoint.findMany({
+      where: { active: true },
+      select: { ...publicGreenPoint, _count: { select: { recyclings: true } } },
+    });
+    // Botellas recibidas en cada punto: se muestra en la ficha del mapa
+    return points.map(({ _count, ...p }) => ({ ...p, bottles: _count.recyclings }));
   }
 
   @Post('recycling/scan')
