@@ -3,6 +3,7 @@ interface Point {
   name: string;
   location: string;
   bottles?: number;
+  fullSince?: Date | null;
   latitude: number | null;
   longitude: number | null;
 }
@@ -33,6 +34,7 @@ export function mapHtml(points: Point[], dark: boolean) {
   .me { width:16px; height:16px; border-radius:50%; background:#2563eb; border:3px solid #fff; box-shadow:0 0 0 6px rgba(37,99,235,.25); }
   .leaflet-popup-content b { color:#1f8a4c; }
   .pin { position:relative; }
+  .pin.full { background:#d97706; }
   .pin span { position:absolute; top:-8px; right:-10px; min-width:18px; height:18px; padding:0 4px; border-radius:9px;
               background:#C6F135; color:#14532d; font:700 11px/18px system-ui,sans-serif; text-align:center; border:2px solid #fff; }
   #locate { position:absolute; z-index:1000; right:12px; bottom:24px; border:0; border-radius:24px; padding:10px 14px;
@@ -51,12 +53,14 @@ export function mapHtml(points: Point[], dark: boolean) {
   const icon = L.divIcon({ className: '', html: '<div class="pin">♻️</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
   const esc = (s) => s.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const markers = points.map((p) => {
-    const html = '<div class="pin">♻️' + (p.bottles ? '<span>' + p.bottles + '</span>' : '') + '</div>';
+    // Zona de calor: más botellas, círculo más grande
+    if (p.bottles) L.circle([p.latitude, p.longitude], { radius: Math.min(80, 15 + p.bottles * 4), stroke: false, fillColor: '#84cc16', fillOpacity: 0.28, interactive: false }).addTo(map);
+    const html = '<div class="pin' + (p.fullSince ? ' full' : '') + '">♻️' + (p.bottles ? '<span>' + p.bottles + '</span>' : '') + '</div>';
     const m = L.marker([p.latitude, p.longitude], {
       icon: L.divIcon({ className: '', html, iconSize: [34, 34], iconAnchor: [17, 17] }),
       title: p.name + (p.bottles ? ' · ' + p.bottles + ' botellas' : ''),
     }).addTo(map);
-    m.base = '<b>' + esc(p.name) + '</b><br>' + esc(p.location);
+    m.base = '<b>' + esc(p.name) + '</b><br>' + esc(p.location) + (p.fullSince ? '<br>⚠️ Reportado lleno' : '');
     m.pointId = p.id;
     // Avisa a la app (WebView en celular, iframe en web) para abrir la ficha del punto
     m.on('click', () => send({ type: 'ecoprint:point', id: p.id }));
@@ -76,7 +80,12 @@ export function mapHtml(points: Point[], dark: boolean) {
     try { const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; if (d && d.type === 'ecoprint:focus') focusPoint(d.id); } catch {}
   });
   window.ecoprintFocus = focusPoint;
-  if (markers.length) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.4), { maxZoom: 18 });
+  const fitAll = () => { if (markers.length && map.getSize().y > 0) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.4), { maxZoom: 18 }); };
+  fitAll();
+  // El iframe puede medir 0 al cargar: reajustar cuando tome su tamaño, salvo que el usuario ya movió el mapa
+  let moved = false;
+  map.on('dragstart', () => { moved = true; });
+  new ResizeObserver(() => { map.invalidateSize(); if (!moved) fitAll(); }).observe(document.getElementById('map'));
 
   document.getElementById('locate').onclick = () => {
     if (!navigator.geolocation) return alert('Tu navegador no permite ubicación');
@@ -87,7 +96,10 @@ export function mapHtml(points: Point[], dark: boolean) {
       for (const m of markers) { const d = me.distanceTo(m.getLatLng()); if (!best || d < best.d) best = { m, d }; }
       // La app ordena sus tarjetas por distancia
       send({ type: 'ecoprint:distances', d: Object.fromEntries(markers.map((m) => [m.pointId, Math.round(me.distanceTo(m.getLatLng()))])) });
-      if (best) { map.setView(best.m.getLatLng(), 18); best.m.openPopup();
+      // shortcut: línea recta hasta el punto; para ruta por caminos usar OSRM a pie
+      if (window.ruta) map.removeLayer(window.ruta);
+      if (best) window.ruta = L.polyline([me, best.m.getLatLng()], { color: '#2563eb', weight: 4, dashArray: '8 8' }).addTo(map);
+      if (best) { map.fitBounds(L.latLngBounds([me, best.m.getLatLng()]).pad(0.3), { maxZoom: 18 }); best.m.openPopup();
         best.m.setPopupContent(best.m.base + '<br>📏 a ' + Math.round(best.d) + ' m de ti'); }
     }, () => alert('No pudimos obtener tu ubicación'));
   };

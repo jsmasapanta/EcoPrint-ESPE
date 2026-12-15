@@ -120,6 +120,10 @@ model GreenPoint {
   secret    String // clave para firmar los QR (nunca se expone)
   kioskKey  String   @unique // clave para abrir la pantalla del QR dinámico
   active    Boolean  @default(true)
+  photoUrl  String? // foto real del punto (https o data URL)
+  opensAt   String? // "07:00", hora de Ecuador
+  closesAt  String? // "20:00"
+  fullSince DateTime? // un estudiante reportó el contenedor lleno; el admin lo limpia
   createdAt DateTime @default(now())
 
   recyclings RecyclingRecord[]

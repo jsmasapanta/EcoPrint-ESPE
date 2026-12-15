@@ -427,8 +427,8 @@ function Products() {
 function Points({ startNew = false }: { startNew?: boolean }) {
   const { s } = useTheme();
   const [list, setList] = useState<GreenPoint[]>([]);
-  const [edit, setEdit] = useState<{ id?: string; name: string; location: string; lat: string; lng: string } | null>(
-    startNew ? { name: '', location: '', lat: '', lng: '' } : null,
+  const [edit, setEdit] = useState<{ id?: string; name: string; location: string; lat: string; lng: string; photo: string; opens: string; closes: string } | null>(
+    startNew ? { name: '', location: '', lat: '', lng: '', photo: '', opens: '', closes: '' } : null,
   );
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(
@@ -450,6 +450,10 @@ function Points({ startNew = false }: { startNew?: boolean }) {
       location: edit.location,
       ...(edit.lat ? { latitude: Number(edit.lat) } : {}),
       ...(edit.lng ? { longitude: Number(edit.lng) } : {}),
+      // vacío = sin foto / sin horario
+      photoUrl: edit.photo || null,
+      opensAt: edit.opens || null,
+      closesAt: edit.closes || null,
     };
     try {
       await api(edit.id ? `/admin/green-points/${edit.id}` : '/admin/green-points', {
@@ -484,6 +488,33 @@ function Points({ startNew = false }: { startNew?: boolean }) {
         <Text style={[s.muted, { marginBottom: 10, fontSize: 12 }]}>
           Tip: en Google Maps mantén presionado el lugar y copia las coordenadas.
         </Text>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Input label="Abre (HH:MM)" value={edit.opens} onChangeText={(v) => setEdit({ ...edit, opens: v })} placeholder="07:00" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Input label="Cierra (HH:MM)" value={edit.closes} onChangeText={(v) => setEdit({ ...edit, closes: v })} placeholder="20:00" />
+          </View>
+        </View>
+        {edit.photo ? (
+          <Image source={{ uri: edit.photo }} style={{ width: '100%', height: 140, borderRadius: 14, marginBottom: 8 }} accessibilityLabel="Foto del punto" />
+        ) : null}
+        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
+          <Button
+            title={edit.photo ? 'Cambiar foto' : 'Subir foto del punto'}
+            variant="outline"
+            style={{ flex: 1 }}
+            onPress={async () => {
+              try {
+                const photo = await pickPhoto(720);
+                if (photo) setEdit({ ...edit, photo });
+              } catch (e: any) {
+                setError(e.message);
+              }
+            }}
+          />
+          {edit.photo ? <Button title="Quitar foto" variant="ghost" onPress={() => setEdit({ ...edit, photo: '' })} /> : null}
+        </View>
         <ErrorText>{error}</ErrorText>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button title="Cancelar" variant="outline" onPress={() => setEdit(null)} style={{ flex: 1 }} />
@@ -497,7 +528,7 @@ function Points({ startNew = false }: { startNew?: boolean }) {
     <>
       <Button
         title="Nuevo punto verde"
-        onPress={() => setEdit({ name: '', location: '', lat: '', lng: '' })}
+        onPress={() => setEdit({ name: '', location: '', lat: '', lng: '', photo: '', opens: '', closes: '' })}
         style={{ marginBottom: 12 }}
       />
       <ErrorText>{error}</ErrorText>
@@ -508,6 +539,11 @@ function Points({ startNew = false }: { startNew?: boolean }) {
           <Text style={[s.muted, { fontSize: 12, marginBottom: 8 }]}>
             {p.latitude ?? '—'}, {p.longitude ?? '—'}
           </Text>
+          {p.fullSince ? (
+            <Text style={{ color: '#b45309', fontWeight: '600', marginBottom: 8 }}>
+              Reportado lleno el {new Date(p.fullSince).toLocaleString('es-EC', { dateStyle: 'short', timeStyle: 'short' })}
+            </Text>
+          ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Button
               title="Abrir pantalla QR"
@@ -518,10 +554,29 @@ function Points({ startNew = false }: { startNew?: boolean }) {
               title="Editar"
               variant="outline"
               onPress={() =>
-                setEdit({ id: p.id, name: p.name, location: p.location, lat: String(p.latitude ?? ''), lng: String(p.longitude ?? '') })
+                setEdit({
+                  id: p.id,
+                  name: p.name,
+                  location: p.location,
+                  lat: String(p.latitude ?? ''),
+                  lng: String(p.longitude ?? ''),
+                  photo: p.photoUrl ?? '',
+                  opens: p.opensAt ?? '',
+                  closes: p.closesAt ?? '',
+                })
               }
               style={{ paddingVertical: 8 }}
             />
+            {p.fullSince ? (
+              <Button
+                title="Marcar vacío"
+                onPress={async () => {
+                  await api(`/admin/green-points/${p.id}`, { method: 'PATCH', body: { full: false } }).catch(() => {});
+                  load();
+                }}
+                style={{ paddingVertical: 8 }}
+              />
+            ) : null}
             <Button
               title={p.active ? 'Desactivar' : 'Activar'}
               variant="outline"

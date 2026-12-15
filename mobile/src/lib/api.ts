@@ -114,6 +114,11 @@ export interface GreenPoint {
   longitude: number | null;
   kioskKey?: string;
   bottles?: number;
+  monthBottles?: number;
+  photoUrl?: string | null;
+  opensAt?: string | null;
+  closesAt?: string | null;
+  fullSince?: string | null;
   active?: boolean;
 }
 export interface Product {
