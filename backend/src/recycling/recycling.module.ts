@@ -136,7 +136,7 @@ export class RecyclingController {
   @Get('mapa')
   @Header('Content-Type', 'text/html; charset=utf-8')
   async map(@Query('theme') theme?: string) {
-    const points = await this.prisma.greenPoint.findMany({ where: { active: true }, select: publicGreenPoint });
+    const points = await this.greenPoints(); // incluye botellas por punto para el globo del marcador
     return mapHtml(points, theme === 'dark');
   }
 }
