@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { api, API_URL, GreenPoint, Order, Product, Role } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/theme';
@@ -33,10 +33,12 @@ const TABS: [Tab, string, Role[]][] = [
 export default function Admin() {
   const { user, loading } = useAuth();
   const allowed = TABS.filter(([, , roles]) => user && roles.includes(user.role));
+  // ?tab=puntos&nuevo=1 llega desde el botón del mapa
+  const params = useLocalSearchParams<{ tab?: string; nuevo?: string }>();
   const [picked, setTab] = useState<Tab | null>(null);
   if (loading) return <Loading />;
   if (!user || allowed.length === 0) return <Redirect href="/" />;
-  const tab = picked ?? allowed[0][0]; // la sesión puede cargar después del primer render
+  const tab = picked ?? allowed.find(([t]) => t === params.tab)?.[0] ?? allowed[0][0]; // la sesión puede cargar después del primer render
 
   return (
     <Screen maxWidth={1000}>
@@ -49,7 +51,7 @@ export default function Admin() {
       {tab === 'pedidos' && <Orders />}
       {tab === 'usuarios' && <Users />}
       {tab === 'productos' && <Products />}
-      {tab === 'puntos' && <Points />}
+      {tab === 'puntos' && <Points startNew={params.nuevo === '1'} />}
       {tab === 'cupon' && <Coupon />}
     </Screen>
   );
@@ -422,10 +424,12 @@ function Products() {
 }
 
 // ---------- Puntos verdes ----------
-function Points() {
+function Points({ startNew = false }: { startNew?: boolean }) {
   const { s } = useTheme();
   const [list, setList] = useState<GreenPoint[]>([]);
-  const [edit, setEdit] = useState<{ id?: string; name: string; location: string; lat: string; lng: string } | null>(null);
+  const [edit, setEdit] = useState<{ id?: string; name: string; location: string; lat: string; lng: string } | null>(
+    startNew ? { name: '', location: '', lat: '', lng: '' } : null,
+  );
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(
     () =>

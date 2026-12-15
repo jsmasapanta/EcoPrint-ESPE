@@ -43,6 +43,14 @@ export default function MapScreen() {
           Puntos verdes
         </Text>
         <Text style={s.muted}>Toca un punto para ver cómo llegar y reciclar ahí</Text>
+        {user?.role === 'ADMIN' ? (
+          <Button
+            title="Nuevo punto verde"
+            icon="add-circle"
+            style={{ marginTop: 10, alignSelf: 'flex-start' }}
+            onPress={() => router.push('/admin?tab=puntos&nuevo=1')}
+          />
+        ) : null}
       </View>
       <View style={{ flex: 1, marginHorizontal: 14, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
         <MapFrame uri={`${API_URL}/mapa${dark ? '?theme=dark' : ''}`} onPoint={onPoint} focus={focus} />
@@ -69,7 +77,7 @@ export default function MapScreen() {
               <Text style={[s.muted, { fontSize: 12 }]} numberOfLines={1}>
                 {p.location}
               </Text>
-              <Text style={{ fontSize: 12, color: colors.green, fontWeight: '600', marginTop: 2 }}>{p.bottles ?? 0} botellas recicladas</Text>
+              <Text style={{ fontSize: 12, color: colors.green, fontWeight: '600', marginTop: 2 }}>{p.bottles ?? 0} {p.bottles === 1 ? 'botella reciclada' : 'botellas recicladas'}</Text>
             </View>
           </Pressable>
         ))}
@@ -101,7 +109,7 @@ export default function MapScreen() {
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
               <View style={{ flex: 1, backgroundColor: colors.yellow, borderRadius: 14, padding: 12 }}>
                 <Text style={{ fontSize: 20, fontWeight: '700', color: colors.yellowInk }}>{selected.bottles ?? 0}</Text>
-                <Text style={{ fontSize: 12, color: colors.yellowInk }}>botellas recicladas aquí</Text>
+                <Text style={{ fontSize: 12, color: colors.yellowInk }}>{selected.bottles === 1 ? 'botella reciclada aquí' : 'botellas recicladas aquí'}</Text>
               </View>
               <View style={{ flex: 1, backgroundColor: colors.blue, borderRadius: 14, padding: 12 }}>
                 <Text style={{ fontSize: 20, fontWeight: '700', color: colors.blueInk }}>+1 pt</Text>
