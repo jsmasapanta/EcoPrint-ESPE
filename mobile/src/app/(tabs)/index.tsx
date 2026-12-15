@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ImageBackground, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, ImageBackground, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Achievements, api, Product, RecyclingStatus } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -71,6 +71,11 @@ export default function Home() {
 
   return (
     <Screen onRefresh={load}>
+      {/* Marca */}
+      <View style={[s.row, { gap: 8, marginTop: Platform.OS === 'web' ? 4 : 30, marginBottom: 14 }]}>
+        <Image source={require('../../../assets/splash-icon.png')} style={{ width: 26, height: 26 }} accessibilityLabel="Logo de EcoPrint" />
+        <Text style={{ color: colors.green, fontWeight: '600', letterSpacing: 4, fontSize: 13 }}>ECOPRINT · ESPE</Text>
+      </View>
       {/* Encabezado */}
       <View
         style={[
@@ -78,7 +83,7 @@ export default function Home() {
           {
             gap: 14,
             marginBottom: 20,
-            marginTop: Platform.OS === 'web' ? 4 : 32,
+            marginTop: 0,
           },
         ]}
       >
